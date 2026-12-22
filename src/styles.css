@@ -1,171 +1,353 @@
-/* styles.css — wooden table, paper page, real-supply feel.
-   Palette, fonts, washi-tape buttons, and star stickers borrowed from
-   JeoJadeCollective (Alexis's other site) so the two feel like family. */
+/* styles.css — corkboard, paper, and real supplies, finished quietly.
+ *
+ * The feeling we're after (Alexis): handmade like that old corkboard
+ * MySpace theme, calm and word-free like Calmly, polished like a real
+ * product. So: a corkboard desk, one piece of paper, supplies that
+ * look like objects, almost no chrome, and micro-animations that
+ * feel physical (hover lifts, peel, page flip) but never show off.
+ *
+ * Palette/fonts still borrowed from JeoJadeCollective so the two
+ * sites feel like family. Textures are pure CSS + one inline SVG
+ * noise tile (feTurbulence) — no image files to load or store.
+ */
 
-/* Design tokens — same values as JeoJadeCollective. Edit here to reskin. */
 :root {
   --brown: #4a2f25;
   --brown-soft: #6b5142;
   --paper: #f7efe4;
   --paper-deep: #ebdfcb;
-  --paper-glow: #fdfaf4;
+  --paper-glow: #fffdf7;
   --chartreuse: #8f9e62;
   --chartreuse-pale: #e4e8c8;
   --cherry: #8a3446;
   --cherry-pale: #e9d0d5;
+  --cork: #b98a5e;
+  --cork-deep: #9a6f47;
   --font-display: "Cormorant Garamond", "Iowan Old Style", Palatino, serif;
   --font-hand: "Caveat", cursive;
-  --shadow-soft: 0 18px 45px rgba(74, 47, 37, 0.10);
+  --shadow-paper: 0 1px 2px rgba(58,38,26,.18), 0 12px 28px rgba(58,38,26,.28),
+                  0 32px 64px rgba(58,38,26,.22);
+  --shadow-lift: 0 2px 4px rgba(58,38,26,.16), 0 10px 22px rgba(58,38,26,.24);
+  --ease-out: cubic-bezier(.22,.9,.28,1);
+  /* One grain tile, reused at different opacities for cork + paper. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 * { box-sizing: border-box; }
+
 body {
   margin: 0; min-height: 100vh; color: var(--brown);
   font-family: var(--font-display);
-  /* Wooden table: layered warm browns, in the JeoJade brown family. */
-  background:
-    repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 140px),
-    linear-gradient(160deg, #9a6a44, #7c5233 55%, #8a5f3a);
+  /* Corkboard: grain over warm cork tones, speckled, softly vignetted
+     so the paper in the middle feels lit like a desk lamp. */
+  background-color: var(--cork);
+  background-image:
+    radial-gradient(120% 90% at 50% 38%, rgba(255,240,214,.34), rgba(255,240,214,0) 55%),
+    radial-gradient(140% 120% at 50% 115%, rgba(58,34,18,.42), rgba(58,34,18,0) 60%),
+    var(--grain),
+    radial-gradient(circle at 22% 30%, rgba(90,58,32,.20) 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 66%, rgba(255,226,188,.20) 0 2px, transparent 3px),
+    linear-gradient(165deg, #c79a6c, var(--cork) 45%, var(--cork-deep));
+  background-size: auto, auto, 240px 240px, 130px 130px, 97px 97px, auto;
+  background-blend-mode: normal, normal, overlay, normal, normal, normal;
+}
+/* A whisper of frame, like the wooden edge of the corkboard. */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  box-shadow: inset 0 0 0 10px rgba(107,72,44,.55),
+              inset 0 0 0 12px rgba(255,236,205,.25),
+              inset 0 18px 34px rgba(58,34,18,.28);
 }
 
-/* --- Washi-tape buttons (from JeoJadeCollective .button) --- */
+/* --- Tabs: quiet washi-tape buttons (JeoJadeCollective, refined) ---
+   Translucent tape with torn dashed edges and a handmade tilt that
+   straightens on hover. Small, calm, clearly pressable. */
 .button {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.45rem 1.3rem;
-  font-family: var(--font-hand); font-size: 1.25rem; font-weight: 600;
-  letter-spacing: 0.02em; color: var(--brown); cursor: pointer;
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .34rem 1.15rem;
+  font-family: var(--font-hand); font-size: 1.22rem; font-weight: 600;
+  letter-spacing: .02em; color: var(--brown); cursor: pointer;
   background:
-    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.18) 90%),
-    linear-gradient(to right, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.55) 98%),
+    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.20) 90%),
+    linear-gradient(to right, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(255,255,255,.55) 98%),
     linear-gradient(var(--chartreuse-pale), var(--chartreuse-pale));
-  border: 1px solid rgba(255,255,255,0.5);
-  border-left: 1px dashed rgba(74,47,37,0.22);
-  border-right: 1px dashed rgba(74,47,37,0.22);
-  box-shadow: 0 6px 14px rgba(74,47,37,0.16);
-  transform: rotate(-2deg);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  border: 1px solid rgba(255,255,255,.5);
+  border-left: 1px dashed rgba(74,47,37,.25);
+  border-right: 1px dashed rgba(74,47,37,.25);
+  border-radius: 2px;
+  box-shadow: 0 3px 8px rgba(58,38,26,.22);
+  transform: rotate(-1.6deg);
+  transition: transform .28s var(--ease-out), box-shadow .28s var(--ease-out);
 }
+.button:nth-child(even) { transform: rotate(1.2deg); }
 .button:hover, .button:focus-visible {
   transform: rotate(0deg) translateY(-2px);
-  box-shadow: 0 10px 20px rgba(74,47,37,0.22);
+  box-shadow: 0 8px 16px rgba(58,38,26,.26);
 }
+.button:active { transform: translateY(0) scale(.98); }
+.button:focus-visible { outline: 2px solid var(--paper-glow); outline-offset: 3px; }
 .button--cherry {
   background:
-    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.18) 90%),
-    linear-gradient(to right, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.55) 98%),
+    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.20) 90%),
+    linear-gradient(to right, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(255,255,255,.55) 98%),
     linear-gradient(var(--cherry-pale), var(--cherry-pale));
 }
-.button.armed { outline: 3px solid var(--cherry); } /* Restart, tap-again state */
+.button.armed { outline: 2px solid var(--cherry); outline-offset: 2px; }
 
-#tabs { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; padding: .8rem 1.2rem; }
-#date-label {
-  margin-left: auto; font-family: var(--font-hand); font-size: 1.5rem;
-  font-weight: 600; color: var(--paper-glow); transform: rotate(-1deg);
+#tabs {
+  display: flex; flex-wrap: wrap; gap: .65rem; align-items: center;
+  padding: 1.15rem 1.6rem .4rem; max-width: 1440px; margin: 0 auto;
 }
+#date-label {
+  margin-left: auto; font-family: var(--font-hand); font-size: 1.45rem;
+  font-weight: 600; color: #fff6e6; transform: rotate(-1deg);
+  text-shadow: 0 1px 3px rgba(58,34,18,.45);
+}
+/* Sound toggle: a tiny pinned note, not a settings gear. */
+#sound-toggle { font-size: 1.05rem; padding: .22rem .8rem; opacity: .92; }
 
 #table {
-  display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem;
-  padding: 0 1.5rem 1.5rem; align-items: start;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2.6rem);
+  padding: .8rem clamp(1rem, 3vw, 2.4rem) 2rem;
+  max-width: 1440px; margin: 0 auto; align-items: start;
 }
-#supplies { display: flex; flex-direction: column; gap: 1rem; }
-.supply { cursor: grab; touch-action: none; user-select: none; }
+
+/* --- Supplies: real objects resting on the corkboard --- */
+#supplies { display: flex; flex-direction: column; gap: 1.05rem; padding-top: .4rem; }
+.supply {
+  cursor: grab; touch-action: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .25s var(--ease-out), filter .25s var(--ease-out);
+}
+.supply:hover { transform: translateY(-2px); }
 .supply:active { cursor: grabbing; }
-.washi-strip { height: 28px; border-radius: 2px; opacity: .85; }
+
+/* Washi: a strip torn from the roll — jagged torn ends, slight
+   translucency, a soft shadow where it leaves the board. */
+.washi-strip {
+  height: 30px; opacity: .92; position: relative;
+  clip-path: polygon(1% 6%, 4% 0, 96% 2%, 99% 10%, 100% 88%, 97% 100%,
+                     4% 98%, 0 92%, 1% 40%);
+  filter: drop-shadow(0 4px 5px rgba(58,38,26,.30));
+}
+.washi-strip::after { /* sheen along the tape */
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 45%,
+                              rgba(0,0,0,.06));
+}
+.washi-strip:hover { transform: translateY(-2px) rotate(-.6deg); }
+
+/* Pens: a barrel with a cap, a clip, and a highlight — an object,
+   not a color bar. Color comes from the supply row (inline style). */
+.pen {
+  height: 20px; border-radius: 10px 4px 4px 10px; position: relative;
+  box-shadow: inset 0 -5px 7px rgba(0,0,0,.22), inset 0 4px 5px rgba(255,255,255,.35),
+              0 5px 9px rgba(58,38,26,.30);
+}
+.pen::before { /* cap */
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 34%;
+  border-radius: 10px 3px 3px 10px;
+  background: linear-gradient(rgba(255,255,255,.30), rgba(255,255,255,0) 50%, rgba(0,0,0,.18));
+  box-shadow: inset -2px 0 0 rgba(0,0,0,.18);
+}
+.pen::after { /* clip */
+  content: ""; position: absolute; left: 6%; top: -4px; width: 30%; height: 5px;
+  border-radius: 3px; background: rgba(255,255,255,.55);
+  box-shadow: 0 1px 2px rgba(58,38,26,.35);
+}
+.pen:hover { transform: translateY(-2px) rotate(-1deg); }
+.pen.picked-up {
+  transform: translateX(12px) rotate(-2.5deg);
+  box-shadow: inset 0 -5px 7px rgba(0,0,0,.22), inset 0 4px 5px rgba(255,255,255,.35),
+              0 12px 18px rgba(58,38,26,.38);
+  outline: 2px solid rgba(255,253,247,.85); outline-offset: 3px;
+}
+
+/* Sticker sheet: a real sheet of glossy backing paper, pinned at a
+   slight angle, each sticker die-cut with a white border. */
 .sticker-sheet {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem;
-  background: var(--paper-glow); padding: .6rem; border-radius: 8px;
-  box-shadow: var(--shadow-soft);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem;
+  padding: .85rem .7rem .7rem; border-radius: 10px; position: relative;
+  transform: rotate(-1.1deg);
+  background:
+    linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,0) 42%),
+    var(--grain),
+    linear-gradient(var(--paper-glow), #f4ecdc);
+  background-size: auto, 180px 180px, auto;
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow: var(--shadow-lift);
+}
+.sticker-sheet::before { /* the pin */
+  content: ""; position: absolute; top: -8px; left: 50%; width: 16px; height: 16px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3b8c4, var(--cherry) 62%, #5e2231);
+  box-shadow: 0 4px 6px rgba(58,38,26,.4);
+}
+.sticker-sheet .supply {
+  background: #fff; border-radius: 38% 42% 40% 44% / 42% 38% 44% 40%;
+  padding: 7px;
+  box-shadow: 0 1px 3px rgba(58,38,26,.18), inset 0 0 0 1px rgba(74,47,37,.06);
+}
+.sticker-sheet .supply:hover {
+  transform: translateY(-3px) rotate(-2deg) scale(1.05);
+  box-shadow: 0 8px 14px rgba(58,38,26,.26), inset 0 0 0 1px rgba(74,47,37,.06);
 }
 .sticker-sheet .supply svg, .sticker-sheet .supply img {
-  width: 100%; height: auto; display: block;
+  width: 100%; height: auto; display: block; pointer-events: none;
 }
-.pen {
-  height: 16px; border-radius: 8px; position: relative;
-  box-shadow: inset 0 -3px 5px rgba(0,0,0,.18);
-}
-.pen.picked-up { outline: 3px solid var(--paper-glow); transform: translateX(10px) rotate(-2deg); }
 
-/* --- The page --- */
-#page-wrap { display: flex; align-items: stretch; gap: .4rem; }
+/* --- The page: one piece of paper, nothing on it --- */
+#page-wrap { display: flex; align-items: stretch; gap: .5rem; perspective: 1600px; }
 #page {
-  position: relative; flex: 1; min-height: 78vh; background: #fffdf7;
-  border-radius: 6px 14px 14px 6px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.35);
-  /* Ring binding holes down the left edge. */
-  background-image: radial-gradient(circle at 18px 40px, #d8cfc0 7px, transparent 8px);
-  background-size: 100% 64px; background-repeat: repeat-y;
+  position: relative; flex: 1; min-height: min(80vh, 880px);
+  border-radius: 4px 12px 12px 4px;
   overflow: hidden; touch-action: none;
+  /* Paper: warm white, faint grain, a breath of light from top-left,
+     ring holes down the binding edge. Word-free, like Calmly. */
+  background-color: var(--paper-glow);
+  background-image:
+    radial-gradient(130% 100% at 18% 0%, rgba(255,255,255,.9), rgba(255,255,255,0) 50%),
+    var(--grain),
+    radial-gradient(circle at 19px 44px, #e3d7c2 6.5px, #cbbc9f 7.5px, transparent 8.5px),
+    linear-gradient(100deg, #f3ead9 0, var(--paper-glow) 46px, var(--paper-glow) 92%, #f6efdf);
+  background-size: auto, 200px 200px, 100% 66px, auto;
+  background-repeat: no-repeat, repeat, repeat-y, no-repeat;
+  background-blend-mode: normal, soft-light, normal, normal;
+  box-shadow: var(--shadow-paper), inset 0 0 0 1px rgba(122,90,58,.10);
+}
+/* The next sheet peeking out beneath, and the binding shadow. */
+#page-wrap { position: relative; }
+#page-wrap::after {
+  content: ""; position: absolute; inset: 6px -5px -7px 8px; z-index: -1;
+  background: #efe4cf; border-radius: 4px 12px 12px 4px;
+  transform: rotate(.45deg);
+  box-shadow: 0 14px 30px rgba(58,38,26,.30);
+}
+#page::before {
+  content: ""; position: absolute; left: 38px; top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(rgba(138,52,70,.0), rgba(138,52,70,.14) 12%,
+                              rgba(138,52,70,.14) 88%, rgba(138,52,70,.0));
+  pointer-events: none;
 }
 .flip {
-  align-self: center; width: 2.4rem; height: 5rem; border: 0; cursor: pointer;
+  align-self: center; width: 2.5rem; height: 5.2rem; border: 0; cursor: pointer;
   border-radius: 999px; font-size: 1.8rem; color: var(--brown);
-  background: var(--paper); box-shadow: 0 6px 14px rgba(74,47,37,0.25);
+  font-family: var(--font-display);
+  background: linear-gradient(160deg, #fffaf0, var(--paper-deep));
+  box-shadow: var(--shadow-lift);
+  transition: transform .25s var(--ease-out), opacity .25s;
 }
-.flip:disabled { opacity: .3; cursor: default; }
+.flip:hover:not(:disabled) { transform: scale(1.07); }
+.flip:focus-visible { outline: 2px solid var(--paper-glow); outline-offset: 3px; }
+.flip:disabled { opacity: .28; cursor: default; }
 
+/* --- Placed items --- */
 .placed { position: absolute; touch-action: none; user-select: none; }
-.placed.washi { height: 28px; mix-blend-mode: multiply; opacity: .8; }
-/* Stickers: fixed size, NO shadow, NO tilt — they sit flat like real ones.
-   (Per Alexis's TODO: shadow and pre-placement tilting removed.) */
+.placed.washi {
+  height: 30px; mix-blend-mode: multiply; opacity: .82;
+  border-radius: 1px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.08);
+}
+/* Stickers sit flat on the page: no shadow, no tilt (Alexis's rule). */
 .placed.sticker { width: 84px; }
-.placed.sticker svg, .placed.sticker img { width: 100%; height: auto; display: block; }
+.placed.sticker svg, .placed.sticker img {
+  width: 100%; height: auto; display: block; pointer-events: none;
+}
 .placed.text {
-  font-family: var(--font-hand); font-weight: 600; line-height: 1.1;
+  font-family: var(--font-hand); font-weight: 600; line-height: 1.12;
   max-width: 70%; white-space: pre-wrap; cursor: grab;
 }
-.placed.text.highlighted { padding: 0 .3em; } /* highlighter swipe behind words */
-.placed.drawing { inset: 0; pointer-events: none; } /* ink layer; undo/restart remove it */
-.placed.selected { outline: 2px dashed rgba(138,52,70,.55); outline-offset: 4px; }
+.placed.text.highlighted { padding: 0 .3em; border-radius: 3px; }
+.placed.drawing { inset: 0; pointer-events: none; }
+.placed.selected { outline: 2px dashed rgba(138,52,70,.5); outline-offset: 5px; border-radius: 4px; }
 
-/* Handles exist ONLY on the selected item (added/removed by app.js):
-   pull tabs on washi ends + a corner knob for rotation. No popup bar. */
+/* Handles only on the selected item: washi pull tabs + rotate knob. */
 .handle {
   position: absolute; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--paper-glow); border: 2px solid var(--cherry); cursor: ew-resize;
-  touch-action: none;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--paper-deep));
+  border: 2px solid var(--cherry); cursor: ew-resize; touch-action: none;
+  box-shadow: 0 3px 7px rgba(58,38,26,.3);
+  transition: transform .18s var(--ease-out);
 }
+.handle:hover { transform: scale(1.15); }
 
-/* --- Trash can --- */
+/* --- Trash: a quiet bin in the corner of the desk --- */
 #trash {
-  position: fixed; right: 1.2rem; bottom: 1.2rem; width: 76px;
-  text-align: center; color: var(--paper-deep); opacity: .85;
-  font-family: var(--font-hand); font-size: 1.1rem; line-height: 1;
-  transition: transform .15s ease, color .15s ease, opacity .15s ease;
+  position: fixed; right: 1.5rem; bottom: 1.4rem; width: 78px; z-index: 40;
+  text-align: center; color: #f3e3c8; opacity: .88;
+  font-family: var(--font-hand); font-size: 1.12rem; line-height: 1;
+  text-shadow: 0 1px 3px rgba(58,34,18,.5);
+  transition: transform .2s var(--ease-out), color .2s, opacity .2s;
 }
-#trash svg { width: 54px; height: 54px; display: block; margin: 0 auto; }
-#trash.over { color: #fff; opacity: 1; transform: scale(1.18) rotate(-4deg); }
+#trash svg { width: 54px; height: 54px; display: block; margin: 0 auto;
+  filter: drop-shadow(0 5px 6px rgba(58,38,26,.35)); }
+#trash.over { color: #fff; opacity: 1; transform: scale(1.16) rotate(-4deg); }
 
-/* --- Pen menu (draw / text large / text small) --- */
+/* --- Pen menu: a little pinned card, not a toolbar --- */
 #pen-menu {
-  position: fixed; z-index: 50; display: flex; gap: .6rem;
-  padding: .7rem; border-radius: 12px; background: rgba(247,239,228,.95);
-  box-shadow: var(--shadow-soft);
+  position: fixed; z-index: 50; display: flex; gap: .55rem;
+  padding: .8rem .8rem .7rem; border-radius: 10px; transform: rotate(-.8deg);
+  background:
+    var(--grain),
+    linear-gradient(165deg, #fffaf0, var(--paper));
+  background-size: 180px 180px, auto;
+  background-blend-mode: soft-light, normal;
+  box-shadow: var(--shadow-lift);
+  animation: menu-in .22s var(--ease-out);
 }
 #pen-menu[hidden] { display: none; }
+@keyframes menu-in {
+  from { opacity: 0; transform: rotate(-.8deg) translateY(6px) scale(.97); }
+  to   { opacity: 1; transform: rotate(-.8deg) translateY(0) scale(1); }
+}
 
 /* --- About: another journal page, handwriting, black ink --- */
 #about {
-  max-width: 34rem; width: calc(100vw - 3rem); border: 0; padding: 2.4rem 2.6rem;
-  background: #fffdf7; color: #1a1a1a; border-radius: 6px 14px 14px 6px;
-  box-shadow: 0 24px 60px rgba(0,0,0,.4);
-  background-image: radial-gradient(circle at 18px 40px, #d8cfc0 7px, transparent 8px);
-  background-size: 100% 64px; background-repeat: repeat-y;
-  font-family: var(--font-hand); font-size: 1.45rem; line-height: 1.35;
+  max-width: 34rem; width: calc(100vw - 3rem); border: 0;
+  padding: 2.5rem 2.7rem 2.2rem 3.4rem;
+  background-color: var(--paper-glow); color: #1a1a1a;
+  border-radius: 4px 12px 12px 4px; box-shadow: var(--shadow-paper);
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 19px 44px, #e3d7c2 6.5px, #cbbc9f 7.5px, transparent 8.5px),
+    linear-gradient(100deg, #f3ead9 0, var(--paper-glow) 46px);
+  background-size: 200px 200px, 100% 66px, auto;
+  background-repeat: repeat, repeat-y, no-repeat;
+  background-blend-mode: soft-light, normal, normal;
+  font-family: var(--font-hand); font-size: 1.45rem; line-height: 1.38;
+  animation: menu-in .3s var(--ease-out);
 }
-#about::backdrop { background: rgba(58,38,26,.55); }
+#about::backdrop { background: rgba(58,38,26,.55); backdrop-filter: blur(2px); }
 #about hr { border: 0; border-top: 2px dashed rgba(74,47,37,.3); margin: 1.2rem 0; }
 .about-prompt-label { font-size: 1.7rem; font-weight: 700; margin: 0; }
 .about-prompt { font-size: 1.9rem; margin: .3rem 0 0; }
 #about .sign { text-align: right; font-weight: 700; }
 .about-prompt-label .sign { font-size: 1.3rem; }
-
-/* Star stickers (from JeoJadeCollective), decorating the About page. */
 .star { position: absolute; width: 2.6rem; height: 2.6rem; }
 .star--cherry { color: var(--cherry); top: 1rem; right: 1.4rem; transform: rotate(14deg); }
 .star--chartreuse { color: var(--chartreuse); bottom: 1.2rem; right: 2.2rem; transform: rotate(-12deg); }
 
-@media (max-width: 700px) {
-  #table { grid-template-columns: 1fr; }
-  #supplies { flex-direction: row; flex-wrap: wrap; }
-  #date-label { margin-left: 0; }
+/* --- Phone: supplies become a tray along the top of the desk --- */
+@media (max-width: 720px) {
+  #tabs { padding: 1rem .9rem .2rem; gap: .5rem; }
+  .button { font-size: 1.08rem; padding: .3rem .9rem; }
+  #date-label { margin-left: 0; width: 100%; font-size: 1.3rem; }
+  #table { grid-template-columns: 1fr; padding: .6rem .9rem 5.5rem; gap: 1rem; }
+  #supplies { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .washi-strip { width: 31%; }
+  .pen { width: 31%; }
+  .sticker-sheet { width: 100%; grid-template-columns: repeat(6, 1fr); }
+  #page { min-height: 62vh; }
+  #trash { right: .9rem; bottom: .9rem; }
+}
+
+/* Calm includes motion: honor reduced-motion everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+  .button, .button:nth-child(even), .sticker-sheet, #pen-menu { transform: none; }
 }

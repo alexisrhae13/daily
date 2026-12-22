@@ -41,3 +41,10 @@ then, Lets really give it some heart and sole. explain what the project is for. 
        stickers, prompt section up top (prompt follows the day you're viewing;
        the present-under-the-tree prompt is 12/25's), heartfelt explanation
        including "all the art supplies you can't afford or don't want to store".
+
+[polish pass — Garcia, 2026-12-22]
+Corkboard desk + paper grain, die-cut sticker sheet with pin, pens with
+caps/clips, torn-edge washi, quieter washi-tape buttons, phone tray layout,
+reduced-motion support. Desk sounds synthesized in src/sounds.js (sticker
+peel, place pat, washi tear, pen scratch that follows speed, page flip,
+trash crumple) with a "♪ sounds" toggle that remembers your choice.

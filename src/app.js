@@ -25,6 +25,10 @@
  */
 import { supplyById } from "./supplies.js";
 import { dayForDate } from "./themes.js";
+/* Desk sounds, synthesized in sounds.js (no audio files). */
+import * as snd from "./sounds.js";
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const suppliesEl = document.querySelector("#supplies");
 const pageEl = document.querySelector("#page");
@@ -140,8 +144,10 @@ function flip(days) {
   loadPage(viewing);
   renderSupplies(viewing); // that day's set sits on the table, for the glimpse
   updateFlipButtons();
-  // A little page-turn wiggle so flipping feels physical.
-  pageEl.animate(
+  snd.flip(); // paper whoosh
+  // A little page-turn wiggle so flipping feels physical
+  // (skipped entirely for reduced-motion).
+  if (!reducedMotion) pageEl.animate(
     [{ transform: `rotateY(${days < 0 ? -6 : 6}deg)`, opacity: 0.6 },
      { transform: "rotateY(0deg)", opacity: 1 }],
     { duration: 220, easing: "ease-out" }
@@ -202,7 +208,11 @@ document.addEventListener("pointerdown", (event) => {
 
   if (supplyEl && !supplyEl.classList.contains("pen")) {
     const supply = supplyById(Number(supplyEl.dataset.supplyId));
-    if (supply) startDrag(event, makePlaced(supply));
+    if (supply) {
+      // The sound of taking it off the sheet / off the roll.
+      if (supply.kind === "washi") snd.tear(); else snd.peel();
+      startDrag(event, makePlaced(supply));
+    }
   } else if (placed) {
     startDrag(event, placed);
   } else if (event.target === pageEl) {
@@ -250,6 +260,9 @@ function startDrag(event, el) {
     if (overTrash(e)) {
       el.remove();          // into the trash can it goes
       selected = null;
+      snd.crumple();
+    } else if (moved) {
+      snd.place();          // landing flat on the paper
     } else if (!moved) {
       undoStack.pop();      // a plain tap to select isn't an undoable edit
     }
@@ -274,6 +287,7 @@ function overTrash(event) {
 /* ---------- Washi pull tabs + rotation ---------- */
 function pullTape(event, el, side) {
   event.stopPropagation();
+  snd.tear(); // stretching tape off the roll
   snapshot();
   const startX = event.clientX, startW = el.offsetWidth, startL = el.offsetLeft;
   const move = (e) => {
@@ -359,6 +373,7 @@ pageEl.addEventListener("pointercancel", endTwist);
    Clicking a pen opens the little menu. Choosing a mode arms the pen;
    then tap/drag on the page. Everything comes out in the pen's color. */
 function pickUpPen(pen, el, event) {
+  snd.tick(); // pen lifted off the desk
   activePen = pen;
   penMode = null;
   document.querySelectorAll(".pen").forEach((p) => p.classList.remove("picked-up"));
@@ -370,6 +385,7 @@ function pickUpPen(pen, el, event) {
 penMenuEl.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-pen-mode]");
   if (!btn) return;
+  snd.tick();
   penMode = btn.dataset.penMode;   // "draw" | "text-large" | "text-small"
   penMenuEl.hidden = true;
 });
@@ -384,6 +400,7 @@ function usePen(event) {
    Stroke width/opacity come from the tool: pen thin, marker bold,
    highlighter wide and translucent. */
 function startStroke(event) {
+  snd.scratchStart(activePen.kind); // pen touches paper
   snapshot();
   const r = pageEl.getBoundingClientRect();
   const widths = { pen: 3, marker: 8, highlighter: 20 };
@@ -402,6 +419,7 @@ function startStroke(event) {
   pageEl.appendChild(svg);
 
   let points = [{ x: event.clientX - r.left, y: event.clientY - r.top }];
+  let lastT = performance.now(), lastX = event.clientX, lastY = event.clientY;
   const draw = () => {
     if (points.length < 2) {
       path.setAttribute("d", `M ${points[0].x} ${points[0].y} l 0.1 0`);
@@ -420,10 +438,16 @@ function startStroke(event) {
   const move = (e) => {
     points.push({ x: e.clientX - r.left, y: e.clientY - r.top });
     draw();
+    // Scritch volume follows pen speed; a resting pen is silent.
+    const now = performance.now();
+    const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+    snd.scratchMove(dist / Math.max(1, now - lastT) * 1000);
+    lastT = now; lastX = e.clientX; lastY = e.clientY;
   };
   const up = () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
+    snd.scratchStop(); // pen lifts
     savePage();
   };
   document.addEventListener("pointermove", move);
@@ -452,11 +476,13 @@ function placeText(event, fontSize) {
   el.style.left = `${event.clientX - r.left}px`;
   el.style.top = `${event.clientY - r.top - fontSize / 2}px`;
   select(el);
+  snd.place();
   savePage();
 }
 
 /* ---------- Tabs: Undo / About / Notebook so far / Restart ---------- */
 document.querySelector("#tab-undo").addEventListener("click", () => {
+  snd.tick();
   const prev = undoStack.pop();
   if (prev !== undefined && isToday(viewing)) {
     pageEl.innerHTML = prev;
@@ -465,9 +491,11 @@ document.querySelector("#tab-undo").addEventListener("click", () => {
   }
 });
 document.querySelector("#tab-about").addEventListener("click", () => {
+  snd.tick();
   document.querySelector("#about").showModal();
 });
 document.querySelector("#tab-notebook").addEventListener("click", (e) => {
+  snd.tick();
   notebookMode = !notebookMode;
   flipBackEl.hidden = flipForwardEl.hidden = !notebookMode;
   e.currentTarget.textContent = notebookMode ? "Back to today" : "Notebook so far";
@@ -479,6 +507,7 @@ document.querySelector("#tab-notebook").addEventListener("click", (e) => {
 document.querySelector("#tab-restart").addEventListener("click", (e) => {
   const btn = e.currentTarget;
   if (btn.dataset.armed) {
+    snd.crumple(); // whole page, balled up (Undo still saves you)
     snapshot();
     pageEl.innerHTML = "";
     select(null);
@@ -497,6 +526,20 @@ document.querySelector("#tab-restart").addEventListener("click", (e) => {
     }, 3000);
   }
 });
+
+/* ---------- Sound toggle: a pinned note, choice remembered ---------- */
+const soundToggleEl = document.querySelector("#sound-toggle");
+function paintSoundToggle() {
+  const on = !snd.isMuted();
+  soundToggleEl.textContent = on ? "♪ sounds" : "sounds off";
+  soundToggleEl.setAttribute("aria-pressed", String(on));
+}
+soundToggleEl.addEventListener("click", () => {
+  snd.setMuted(!snd.isMuted());
+  paintSoundToggle();
+  if (!snd.isMuted()) snd.tick(); // a little confirmation chirp
+});
+paintSoundToggle();
 
 /* ---------- First paint ---------- */
 loadPage(viewing);

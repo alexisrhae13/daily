@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   index.html — the tabletop.
-  Look down at a wooden table: today's supplies on the LEFT, blank
+  Look down at a corkboard desk: today's supplies on the LEFT, blank
   ring-bound notebook on the RIGHT, trash can within reach.
   No words or hints on the page itself. Tabs on top:
   Undo / About / Notebook so far / Restart page.
@@ -32,6 +32,8 @@
     <button id="tab-about" class="button button--cherry">About</button>
     <button id="tab-notebook" class="button">Notebook so far</button>
     <button id="tab-restart" class="button button--cherry">Restart page</button>
+    <!-- Desk sounds on/off (peel, pen scratch, page flip…). Choice is remembered. -->
+    <button id="sound-toggle" class="button" aria-pressed="true" title="Desk sounds on or off">♪ sounds</button>
     <!-- Handwritten date label; in notebook mode it names the page you're viewing -->
     <span id="date-label" aria-live="polite"></span>
   </nav>
