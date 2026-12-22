@@ -1,0 +1,13 @@
+TODO
+stickers.js: 
+Need to be able to pull in other image file types as stickers. 
+remove shadow and tilting before placement. remove tilt toggle when sticker is not selected. 
+im a databse admin, i like globalids better than the names. i would rather return an actual id than stickerIds: ["tree", "snowman", "star", "mug", "gift", "candle"], in theme.js. 
+
+Pen funciton isnt working, only selects. prompt pen upon click to ask freehand draw or text (large or small) 
+
+Theme.js: 
+so i can see a glimpse of what 365 different options would be, lets prepopulae some for 12/23 12/24 and 12/25. for simplicities sake, use what we have and just change colors. so a gold tone Christmas, red and pink tone, and a wintery blue toned for the three days. we can use these three as well to test out how the mechanics of flipping thorugh past pages would work. 
+
+Can we treat washi and pens as we treat stickers.js? that seems cleaner. i know thats a lot of restructuring. sorry!!
+For example, I want a large dictionary of these items and the differnt combonations. or would it be easier to have individual day pages and each page have the pens, stickers, washi tapes, etc in them? 
