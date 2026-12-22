@@ -1,0 +1,47 @@
+/* styles.css — wooden table, paper page, real-supply feel. */
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh;
+  /* Wooden table: layered warm browns. Swap for a photo texture later. */
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 140px),
+    linear-gradient(160deg, #9a6a44, #7c5233 55%, #8a5f3a);
+  font-family: Georgia, serif;
+}
+#tabs { display: flex; gap: .5rem; padding: .6rem 1rem; }
+#tabs button {
+  border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer;
+  background: #f3e5d8; color: #4a3220; font: inherit;
+}
+#table {
+  display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem;
+  padding: 0 1.5rem 1.5rem; align-items: start;
+}
+#supplies { display: flex; flex-direction: column; gap: 1rem; }
+.supply { cursor: grab; touch-action: none; user-select: none; }
+.supply:active { cursor: grabbing; }
+.washi-strip { height: 28px; border-radius: 2px; opacity: .85; }
+.sticker-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem;
+  background: #fdfaf4; padding: .6rem; border-radius: 8px; }
+.sticker-sheet .supply svg { width: 100%; height: auto; display: block; }
+.pen { height: 14px; border-radius: 7px; }
+#page {
+  position: relative; min-height: 78vh; background: #fffdf7;
+  border-radius: 6px 14px 14px 6px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  /* Ring binding holes down the left edge. */
+  background-image: radial-gradient(circle at 18px 40px, #d8cfc0 7px, transparent 8px);
+  background-size: 100% 64px; background-repeat: repeat-y;
+  overflow: hidden; touch-action: none;
+}
+.placed { position: absolute; touch-action: none; user-select: none; }
+.placed.washi { height: 28px; mix-blend-mode: multiply; opacity: .8; }
+.placed.sticker { width: 84px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
+.placed.sticker svg { width: 100%; height: auto; display: block; }
+/* Pull tabs on washi ends + corner knob for rotation (added by app.js). */
+.handle { position: absolute; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; border: 2px solid #b23a48; cursor: ew-resize; }
+@media (max-width: 700px) {
+  #table { grid-template-columns: 1fr; }
+  #supplies { flex-direction: row; flex-wrap: wrap; }
+}

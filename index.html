@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  index.html — the tabletop.
+  Layout idea (Alexis's sketch): look down at a wooden table.
+  Supplies on the LEFT, blank ring-bound notebook on the RIGHT.
+  No words or hints on the page itself; three tabs on top:
+  Undo / About / Notebook so far (+ Restart page).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Digital Drag Journal</title>
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <nav id="tabs">
+    <button id="tab-undo">Undo</button>
+    <button id="tab-about">About</button>
+    <button id="tab-notebook">Notebook so far</button>
+    <button id="tab-restart">Restart page</button>
+  </nav>
+
+  <main id="table">
+    <!-- Left: today's predetermined supplies, filled in by app.js from themes.js -->
+    <aside id="supplies" aria-label="Today's supplies"></aside>
+
+    <!-- Right: the blank page. Items land here as absolutely-positioned divs. -->
+    <section id="page" aria-label="Journal page"></section>
+  </main>
+
+  <dialog id="about"></dialog>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
