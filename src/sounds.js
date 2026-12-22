@@ -124,8 +124,11 @@ export function scratchStart(kind = "pen") {
   src.buffer = noiseBuffer; src.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass"; filter.Q.value = 0.7;
-  // Markers squeak lower, highlighters hiss soft and wide, pens scritch.
-  filter.frequency.value = kind === "marker" ? 1400 : kind === "highlighter" ? 2600 : 3400;
+  // Markers squeak lower, highlighters hiss soft and wide, pens
+  // scritch, and the eraser is a low rubber-on-paper hush.
+  filter.frequency.value = kind === "marker" ? 1400
+    : kind === "highlighter" ? 2600
+    : kind === "eraser" ? 750 : 3400;
   const gain = ctx.createGain();
   gain.gain.value = 0;
   src.connect(filter).connect(gain).connect(master);
@@ -135,7 +138,8 @@ export function scratchStart(kind = "pen") {
 export function scratchMove(speedPxPerSec) {
   if (!scratch) return;
   const target = Math.min(0.16, speedPxPerSec / 9000) *
-                 (scratch.kind === "highlighter" ? 0.6 : 1);
+                 (scratch.kind === "highlighter" ? 0.6
+                  : scratch.kind === "eraser" ? 0.85 : 1);
   scratch.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.03);
 }
 export function scratchStop() {

@@ -15,13 +15,21 @@
  *  - Drag an item to the trash can to throw it away. Undo brings it back.
  *  - "Notebook so far" flips page by page — one day at a time, back
  *    toward January 1. No skipping; that's the cool part.
- *  - Supplies live in a jumbled pencil case: sticker sheet at the
- *    bottom, washi ROLLS and pens tumbled on top at casual angles.
- *    Drag a supply around inside the case to rummage/rearrange it;
- *    drag it onto the page to use it. A plain click on a pen picks
- *    it up. The top controls are wordless desk objects (napkin +
- *    coffee = About, binder clip = Notebook, paper clip = Undo,
- *    post-it = Restart, pushpin = sounds) with tooltips.
+ *  - Supplies are poured out on the table (no tray/box — Alexis,
+ *    2026-12-22): sticker sheet(s) at the bottom, washi ROLLS, pens,
+ *    and the eraser tumbled on top at casual angles. Drag a supply
+ *    around the pile to rummage/rearrange it; drag it onto the page
+ *    to use it. A plain click on a pen (or the eraser) picks it up.
+ *    The top controls are wordless desk objects (napkin + coffee =
+ *    About, binder clip = Notebook, paper clip = Undo, post-it =
+ *    Restart, pushpin = sounds) with tooltips.
+ *  - Stickers are different sizes (supply `size`); sheets flex-wrap
+ *    them, and a day may have 2–3 sheets (themes.js stickerSheets).
+ *  - The eraser (same width as a highlighter) rubs out strokes,
+ *    typed text, and highlight on today's page. Stickers/washi are
+ *    physical objects — drag those to the trash instead.
+ *  - "Notebook so far" shoves the supplies off to the left and the
+ *    notebook takes the table; returning brings the pile back.
  *
  * Data shape (see supplies.js): SUPPLIES is the dictionary keyed by
  * numeric global id; DAYS (themes.js) lists id combinations per day.
@@ -67,7 +75,7 @@ const isToday = (d) => isoDay(d) === isoDay(today);
 const prettyDate = (d) =>
   d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
-/* ---------- Build a day's supplies: the jumbled pencil case ----------
+/* ---------- Build a day's supplies: the poured-out pile ----------
    The day lists ids; we look each one up in the dictionary. Then we
    tumble them into the case the way supplies actually live in a bag:
    sticker sheet flat at the BOTTOM, washi rolls and pens lying on
@@ -97,27 +105,40 @@ function renderSupplies(date) {
   suppliesEl.innerHTML = "";
   caseZ = 10;
 
-  // 1) Sticker sheet first: the bottom of the case, everything else
-  //    lands on top of it. Slightly crooked, like it slid in last.
-  const sheet = document.createElement("div");
-  sheet.className = "sticker-sheet";
-  sheet.title = "Sticker sheet — drag a sticker to the page";
-  for (const id of day.stickers) {
-    const sticker = supplyById(id);
-    if (!sticker) continue;
-    const el = document.createElement("div");
-    el.className = "supply sticker-supply";
-    el.title = sticker.name;
-    el.innerHTML = stickerArt(sticker);
-    el.dataset.supplyId = id;
-    sheet.appendChild(el);
-  }
-  suppliesEl.appendChild(sheet);
-  tumble(sheet, 3, 46, -2 + jitter(day.stickers[0] ?? 1, 1, 1.5), 1);
-  // Anchor it to the bottom of the case (its height is in px, the
-  // case height isn't) until someone drags it somewhere else.
-  sheet.style.top = "auto";
-  sheet.style.bottom = "3%";
+  // 1) Sticker sheet(s) first: the bottom of the pile, everything
+  //    else lands on top. A day lists either one flat `stickers`
+  //    list (one sheet) or `stickerSheets: [[...], [...]]` for 2–3
+  //    sheets (12/24 is the sample). Sheets are flex-wrap: stickers
+  //    carry their own `size`, so big and small nestle together.
+  //    Extra sheets peek out offset under the first, like a pack.
+  const sheets = day.stickerSheets ?? [day.stickers ?? []];
+  sheets.forEach((ids, sheetIndex) => {
+    const sheet = document.createElement("div");
+    sheet.className = "sticker-sheet";
+    sheet.title = sheets.length > 1
+      ? `Sticker sheet ${sheetIndex + 1} of ${sheets.length} — drag a sticker to the page`
+      : "Sticker sheet — drag a sticker to the page";
+    for (const id of ids) {
+      const sticker = supplyById(id);
+      if (!sticker) continue;
+      const el = document.createElement("div");
+      el.className = "supply sticker-supply";
+      el.title = sticker.name;
+      el.innerHTML = stickerArt(sticker);
+      el.dataset.supplyId = id;
+      // The sticker's own size, a touch smaller on the sheet than
+      // on the page (die-cut border included in the width).
+      el.style.width = `${Math.round((sticker.size ?? 84) * 0.78)}px`;
+      sheet.appendChild(el);
+    }
+    suppliesEl.appendChild(sheet);
+    tumble(sheet, 3 + sheetIndex * 7, 46,
+           -2 + sheetIndex * 3.5 + jitter(ids[0] ?? 1, 1 + sheetIndex, 1.5),
+           1 + sheetIndex);
+    // Anchor to the bottom of the pile until someone drags it.
+    sheet.style.top = "auto";
+    sheet.style.bottom = `${3 + sheetIndex * 9}%`;
+  });
 
   // 2) Washi rolls on top of the sheet, overlapping each other.
   //    In the case it's a ROLL (round, hole in the middle); it only
@@ -139,14 +160,19 @@ function renderSupplies(date) {
 
   // 3) Pens tumbled across the rolls and sheet, caps pointing
   //    every which way, like they fell out of a bag.
-  const penSpots = [[2, 34], [12, 43], [0, 53], [16, 29], [4, 63], [20, 58]];
-  day.pens.forEach((id, i) => {
+  const penSpots = [[2, 34], [12, 43], [0, 53], [16, 29], [4, 63], [20, 58], [8, 72]];
+  // Pens and desk tools (the eraser) tumble together — they're all
+  // things you pick up in your hand. The eraser is the same width
+  // (height, lying down) as a highlighter, per Alexis.
+  [...(day.pens ?? []), ...(day.tools ?? [])].forEach((id, i) => {
     const pen = supplyById(id);
     if (!pen) return;
     const el = document.createElement("div");
-    el.className = "supply pen";
-    el.title = `${pen.name} — click to pick up, drag to rummage`;
-    el.style.background = pen.color;
+    el.className = pen.kind === "eraser" ? "supply pen eraser" : "supply pen";
+    el.title = pen.kind === "eraser"
+      ? "Eraser — click to pick up, then rub over strokes or words"
+      : `${pen.name} — click to pick up, drag to rummage`;
+    if (pen.kind !== "eraser") el.style.background = pen.color;
     el.dataset.supplyId = id;
     suppliesEl.appendChild(el);
     const [x, y] = penSpots[i % penSpots.length];
@@ -230,7 +256,12 @@ function flip(days) {
   if (next < jan1 || next > today) return;
   viewing = next;
   loadPage(viewing);
-  renderSupplies(viewing); // that day's set sits on the table, for the glimpse
+  // Supplies stay shoved off the table while flipping (Alexis:
+  // "as if you just shoved them to the left and opened your
+  // notebook"). Only the date label + About prompt follow the day.
+  const day = dayForDate(viewing);
+  document.querySelector("#about-prompt").textContent = day.prompt;
+  dateLabelEl.textContent = prettyDate(viewing);
   updateFlipButtons();
   snd.flip(); // paper whoosh
   // A little page-turn wiggle so flipping feels physical
@@ -288,7 +319,7 @@ function addHandles(el) {
 
 /* ---------- Dragging supplies: rummage vs use ----------
    One gesture, two outcomes, decided by where you let go:
-   - Let go INSIDE the pencil case  -> the supply stays there, on top
+   - Let go INSIDE the pile area  -> the supply stays there, on top
      of the pile. That's rummaging: dig the gold pen out from under
      the washi rolls, park a sticker loose in the case for later.
    - Let go ON THE PAGE             -> use it, exactly as before:
@@ -316,6 +347,12 @@ function casePlace(el, clientX, clientY, grabDX, grabDY) {
   el.style.zIndex = ++caseZ; // whatever you touched is on top now
 }
 
+/* Things you hold: pens/markers/highlighters draw or type; the
+   eraser rubs out. All four move as themselves when rummaged and
+   are picked up by a plain click. */
+const isHandTool = (supply) =>
+  ["pen", "marker", "highlighter", "eraser"].includes(supply.kind);
+
 function startSupplyDrag(event, el, supply) {
   const startX = event.clientX, startY = event.clientY;
   const rect = el.getBoundingClientRect();
@@ -330,7 +367,10 @@ function startSupplyDrag(event, el, supply) {
     ghost.className = supply.kind === "washi"
       ? "drag-ghost washi-roll" : "drag-ghost sticker-supply";
     if (supply.kind === "washi") ghost.style.background = supply.pattern;
-    else ghost.innerHTML = stickerArt(supply);
+    else {
+      ghost.innerHTML = stickerArt(supply);
+      ghost.style.width = `${supply.size ?? 84}px`; // its real size
+    }
     document.body.appendChild(ghost);
     if (supply.kind === "washi") snd.tear(); else snd.peel();
   };
@@ -340,11 +380,11 @@ function startSupplyDrag(event, el, supply) {
     if (!moved) {
       moved = true;
       el.classList.add("rummaging");
-      if (supply.kind === "pen") { el.style.zIndex = ++caseZ; snd.tick(); }
+      if (isHandTool(supply)) { el.style.zIndex = ++caseZ; snd.tick(); }
       else makeGhost();
     }
-    if (supply.kind === "pen") {
-      // The pen itself follows your hand around the case.
+    if (isHandTool(supply)) {
+      // The pen/eraser itself follows your hand around the pile.
       const r = suppliesEl.getBoundingClientRect();
       el.style.left = `${((e.clientX - r.left - grabDX) / r.width) * 100}%`;
       el.style.top = `${((e.clientY - r.top - grabDY) / r.height) * 100}%`;
@@ -368,10 +408,10 @@ function startSupplyDrag(event, el, supply) {
     ghost?.remove();
 
     if (!moved) { // a plain click
-      if (supply.kind === "pen") pickUpPen(supply, el, e);
+      if (isHandTool(supply)) pickUpPen(supply, el, e);
       return;
     }
-    if (supply.kind === "pen") {
+    if (isHandTool(supply)) {
       if (pointIn(suppliesEl, e)) { casePlace(el, e.clientX, e.clientY, grabDX, grabDY); snd.tick(); }
       else { // dropped on the page (or the desk): pen goes home, in hand
         el.style.left = home.left; el.style.top = home.top; el.style.zIndex = home.z;
@@ -396,6 +436,7 @@ function startSupplyDrag(event, el, supply) {
       // rests on top, like a real loose sticker would).
       if (supply.kind === "sticker" && el.parentElement !== suppliesEl) {
         el.classList.add("loose-sticker");
+        el.style.width = `${Math.round((supply.size ?? 84) * 0.78)}px`;
         suppliesEl.appendChild(el);
       }
       casePlace(el, e.clientX, e.clientY, grabDX, grabDY);
@@ -425,8 +466,16 @@ function startSheetDrag(event, sheet) {
 
 /* ---------- Dragging placed items on the page ---------- */
 document.addEventListener("pointerdown", (event) => {
-  if (notebookMode && !isToday(viewing)) return; // flipping = looking, not editing
+  if (notebookMode) return; // flipping = looking; supplies are shoved away
   if (event.target.closest("#pen-menu, #tabs, #trash, .flip")) return;
+  // Eraser in hand + press on the page = rub out, whatever is under
+  // your hand (strokes and words, not stickers/washi).
+  if (activePen?.kind === "eraser" && penMode === "erase" &&
+      isToday(viewing) && pointIn(pageEl, event) &&
+      !event.target.closest("#supplies")) {
+    startErase(event);
+    return;
+  }
 
   const supplyEl = event.target.closest(".supply[data-supply-id]");
   const sheetEl = event.target.closest(".sticker-sheet");
@@ -455,6 +504,7 @@ function makePlaced(supply) {
   } else {
     el.className = "placed sticker";
     el.innerHTML = stickerArt(supply);
+    el.style.width = `${supply.size ?? 84}px`; // given size, fixed
   }
   pageEl.appendChild(el);
   return el;
@@ -607,6 +657,14 @@ function pickUpPen(pen, el, event) {
   el.classList.add("picked-up");
   el.style.zIndex = ++caseZ;
   el.style.transform = `rotate(${el.dataset.caseRotate || 0}deg) scale(1.05)`;
+  if (pen.kind === "eraser") {
+    // No menu: an eraser only does one thing. Rub over the page.
+    penMode = "erase";
+    penMenuEl.hidden = true;
+    pageEl.classList.add("erasing");
+    return;
+  }
+  pageEl.classList.remove("erasing");
   penMenuEl.hidden = false;
   penMenuEl.style.left = `${Math.min(event.clientX, innerWidth - 340)}px`;
   penMenuEl.style.top = `${event.clientY + 18}px`;
@@ -620,7 +678,8 @@ penMenuEl.addEventListener("click", (event) => {
 });
 
 function usePen(event) {
-  if (penMode === "draw") startStroke(event);
+  if (penMode === "erase") startErase(event);
+  else if (penMode === "draw") startStroke(event);
   else placeText(event, penMode === "text-large" ? 42 : 26);
 }
 
@@ -712,6 +771,106 @@ function placeText(event, fontSize) {
   savePage();
 }
 
+/* ---------- The eraser: rub out strokes, words, highlight ----------
+   Same width as a highlighter (20px), so the rub radius is ~18px.
+   What it lifts: freehand strokes (pen/marker/highlighter — the
+   stroke is split and only the rubbed-out stretch disappears),
+   typed text, and highlighted text (the whole word-block goes;
+   erasing half a typed word isn't a thing a real eraser does to
+   typed letters either). What it does NOT lift: stickers and washi
+   — those are physical, drag them to the trash. One snapshot per
+   rub, so Undo brings the whole rub back.
+   Limit: strokes are resampled from the saved path, so a heavily
+   erased stroke's remaining curves get slightly more polygonal.
+   At journal scale, nobody will ever notice. */
+const ERASER_RADIUS = 18;
+
+function eraseAt(clientX, clientY) {
+  const r = pageEl.getBoundingClientRect();
+  const x = clientX - r.left, y = clientY - r.top;
+  let changed = false;
+
+  // Typed words (incl. highlighted): whole block if the eraser
+  // circle touches its box.
+  pageEl.querySelectorAll(".placed.text").forEach((el) => {
+    const b = el.getBoundingClientRect();
+    const nx = Math.max(b.left, Math.min(clientX, b.right));
+    const ny = Math.max(b.top, Math.min(clientY, b.bottom));
+    if (Math.hypot(clientX - nx, clientY - ny) <= ERASER_RADIUS) {
+      el.remove();
+      if (selected === el) selected = null;
+      changed = true;
+    }
+  });
+
+  // Strokes: sample each path, keep the runs outside the circle.
+  pageEl.querySelectorAll(".placed.drawing").forEach((svg) => {
+    [...svg.querySelectorAll("path")].forEach((path) => {
+      const len = path.getTotalLength?.() ?? 0;
+      if (!len) return;
+      const step = 4;
+      const runs = [];
+      let run = [];
+      for (let d = 0; d <= len; d += step) {
+        const pt = path.getPointAtLength(d);
+        if (Math.hypot(pt.x - x, pt.y - y) > ERASER_RADIUS) run.push(pt);
+        else if (run.length) { runs.push(run); run = []; }
+      }
+      if (run.length) runs.push(run);
+      const kept = runs.reduce((n, runPts) => n + runPts.length, 0);
+      const total = Math.floor(len / step) + 1;
+      if (kept === total) return; // eraser never touched this stroke
+      changed = true;
+      const attrs = [...path.attributes]
+        .filter((a) => a.name !== "d")
+        .map((a) => [a.name, a.value]);
+      path.remove();
+      for (const runPts of runs) {
+        if (runPts.length < 2) continue; // a lone dot of ink: gone
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        for (const [name, value] of attrs) p.setAttribute(name, value);
+        p.setAttribute("d",
+          runPts.map((pt, i) => `${i ? "L" : "M"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" "));
+        svg.appendChild(p);
+      }
+    });
+    if (!svg.querySelector("path")) svg.remove(); // fully erased
+  });
+  return changed;
+}
+
+function startErase(event) {
+  snapshot();
+  snd.scratchStart("eraser"); // soft rubber-on-paper hush (sounds.js)
+  let changed = eraseAt(event.clientX, event.clientY);
+  let last = { x: event.clientX, y: event.clientY };
+  let lastT = performance.now();
+  const move = (e) => {
+    // Erase along the segment, not just at samples, so a fast rub
+    // doesn't leave dotted survivors between pointer events.
+    const dist = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+    const steps = Math.max(1, Math.ceil(dist / (ERASER_RADIUS / 2)));
+    for (let i = 1; i <= steps; i++) {
+      changed = eraseAt(
+        last.x + (e.clientX - last.x) * (i / steps),
+        last.y + (e.clientY - last.y) * (i / steps)) || changed;
+    }
+    const now = performance.now();
+    snd.scratchMove(dist / Math.max(1, now - lastT) * 1000);
+    last = { x: e.clientX, y: e.clientY };
+    lastT = now;
+  };
+  const up = () => {
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    snd.scratchStop();
+    if (!changed) undoStack.pop(); // rubbed blank paper: nothing to undo
+    else savePage();
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
 /* ---------- Desk objects: paper clip / napkin / binder clip / post-it ---------- */
 document.querySelector("#tab-undo").addEventListener("click", () => {
   snd.tick();
@@ -736,9 +895,13 @@ document.querySelector("#tab-notebook").addEventListener("click", (e) => {
   e.currentTarget.setAttribute("aria-label", label);
   e.currentTarget.setAttribute("aria-pressed", String(notebookMode));
   e.currentTarget.classList.toggle("active", notebookMode);
+  // Shove the supplies off to the left and open the notebook; the
+  // page takes the table. Coming back restores today's pile.
+  document.body.classList.toggle("notebook-open", notebookMode);
   if (!notebookMode) viewing = new Date(today);
   loadPage(viewing);
-  renderSupplies(viewing);
+  if (!notebookMode) renderSupplies(viewing);
+  else dateLabelEl.textContent = prettyDate(viewing);
   updateFlipButtons();
 });
 document.querySelector("#tab-restart").addEventListener("click", (e) => {

@@ -10,9 +10,10 @@
  * sites feel like family. Textures are pure CSS + one inline SVG
  * noise tile (feTurbulence) — no image files to load or store.
  *
- * Desk scene (Alexis, 2026-12-22): bird's-eye view. Supplies are a
- * jumbled pencil case (sticker sheet at the bottom, washi rolls and
- * pens tumbled on top — drag to rummage, drag to the page to use).
+ * Desk scene (Alexis, 2026-12-22): bird's-eye view. Supplies are
+ * poured out directly on the table — no tray, no box shading
+ * (sticker sheet(s) at the bottom, washi rolls, pens, and the
+ * eraser tumbled on top — drag to rummage, drag to the page).
  * The paper is a sheet on a stack of sheets. Controls are wordless
  * desk objects scattered along the top: napkin + coffee = About,
  * binder clip = Notebook, paper clip = Undo, post-it = Restart,
@@ -201,31 +202,34 @@ body::before {
   gap: clamp(1rem, 3vw, 2.6rem);
   padding: .8rem clamp(1rem, 3vw, 2.4rem) 2rem;
   max-width: 1440px; margin: 0 auto; align-items: start;
+  transition: grid-template-columns .55s var(--ease-out);
 }
+/* "Notebook so far": supplies shoved off to the left, notebook open
+   and taking the table (Alexis, 2026-12-22). The pile slides out
+   and fades; the page column grows into the space. Returning
+   restores the pile exactly as poured. */
+body.notebook-open #table { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+#supplies {
+  transition: transform .55s var(--ease-out), opacity .4s var(--ease-out);
+}
+body.notebook-open #supplies {
+  transform: translateX(-110%) rotate(-2deg);
+  opacity: 0; pointer-events: none;
+}
+body.notebook-open #trash { opacity: 0; pointer-events: none; }
 
-/* --- The pencil case: a jumbled bag of supplies ---
-   Sticker sheet at the bottom, washi rolls and pens tumbled on top
-   (positions/angles set in app.js, seeded by supply id). Dragging
-   inside the case rummages; dragging to the page uses. The case
-   itself is a shallow tray: stitched rim, slightly darker cork
-   inside, so the pile reads as contained-but-messy. */
+/* --- Supplies poured out on the table ---
+   No tray, no box shading (Alexis, 2026-12-22): the pile sits
+   directly on the corkboard. Sticker sheet(s) at the bottom, washi
+   rolls, pens, and the eraser tumbled on top (positions/angles set
+   in app.js, seeded by supply id). Dragging within the pile
+   rummages; dragging to the page uses. The area is still a
+   rummage boundary in app.js, it's just invisible — like the
+   patch of desk your supplies happened to land on. */
 #supplies {
   position: relative;
   height: min(80vh, 840px); min-height: 600px;
-  border-radius: 26px;
-  background:
-    radial-gradient(110% 80% at 50% 30%, rgba(255,240,214,.16), rgba(255,240,214,0) 60%),
-    var(--grain),
-    linear-gradient(165deg, rgba(122,84,50,.55), rgba(96,64,38,.62));
-  background-size: auto, 220px 220px, auto;
-  background-blend-mode: normal, overlay, normal;
-  box-shadow:
-    inset 0 0 0 3px rgba(255,236,205,.28),
-    inset 0 0 0 6px rgba(74,47,37,.35),
-    inset 0 14px 28px rgba(58,34,18,.45),
-    inset 0 -10px 22px rgba(255,236,205,.14),
-    0 10px 24px rgba(58,38,26,.30);
-  overflow: hidden; /* the pile stays in the case */
+  overflow: visible; /* things can peek past the pile's edge */
 }
 .supply {
   position: absolute;
@@ -271,7 +275,8 @@ body::before {
                      4% 98%, 0 92%, 1% 40%);
   filter: drop-shadow(0 6px 7px rgba(58,38,26,.35));
 }
-.drag-ghost.sticker-supply { width: 84px; }
+/* Ghost width = the sticker's real size (app.js inline style). */
+.drag-ghost.sticker-supply { }
 
 /* Pens: a barrel with a cap, a clip, and a highlight — an object,
    not a color bar. Color comes from the supply row (inline style).
@@ -293,6 +298,23 @@ body::before {
   border-radius: 3px; background: rgba(255,255,255,.55);
   box-shadow: 0 1px 2px rgba(58,38,26,.35);
 }
+/* The eraser: a pink block in a paper sleeve, same width (20px
+   lying down) as a highlighter. It tumbles in the pile like a pen
+   and picks up like one; rubbing lifts strokes/words/highlight. */
+.pen.eraser {
+  width: 44%; max-width: 104px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f2b8c6, #e58aa5 55%, #d96c85);
+}
+.pen.eraser::before { /* paper sleeve around the middle */
+  left: 30%; width: 40%; border-radius: 2px;
+  background:
+    linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.14)),
+    linear-gradient(90deg, #3d6e9e, #2e4a6b);
+  box-shadow: inset -2px 0 0 rgba(0,0,0,.2), inset 2px 0 0 rgba(0,0,0,.2);
+}
+.pen.eraser::after { content: none; } /* erasers don't have clips */
+#page.erasing { cursor: cell; }
 .pen.picked-up {
   box-shadow: inset 0 -5px 7px rgba(0,0,0,.22), inset 0 4px 5px rgba(255,255,255,.35),
               0 14px 20px rgba(58,38,26,.45);
@@ -303,7 +325,11 @@ body::before {
    rolls and pens piled over it. Drag its backing to slide it. */
 .sticker-sheet {
   position: absolute; width: 94%;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem;
+  /* Flex-wrap, not a grid: stickers are different sizes now
+     (supply `size`), and they nestle like a real sheet. A day can
+     have 2–3 sheets, offset under each other (app.js). */
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  align-content: flex-start; gap: .5rem;
   padding: .85rem .7rem .7rem; border-radius: 10px;
   cursor: grab; touch-action: none; user-select: none;
   background:
@@ -315,7 +341,7 @@ body::before {
   box-shadow: var(--shadow-lift);
 }
 .sticker-sheet:active { cursor: grabbing; }
-.sticker-sheet .supply { position: relative; }
+.sticker-sheet .supply { position: relative; flex: 0 0 auto; }
 .sticker-supply {
   background: #fff; border-radius: 38% 42% 40% 44% / 42% 38% 44% 40%;
   padding: 7px;
@@ -327,8 +353,9 @@ body::before {
 .sticker-supply svg, .sticker-supply img {
   width: 100%; height: auto; display: block; pointer-events: none;
 }
-/* A sticker parked loose in the case after rummaging. */
-.loose-sticker { width: 66px; padding: 5px; }
+/* A sticker parked loose in the pile after rummaging.
+   Width comes from the supply's size (app.js inline style). */
+.loose-sticker { padding: 5px; }
 
 /* --- The page: a sheet of paper on a stack of sheets --- */
 #page-wrap { display: flex; align-items: stretch; gap: .5rem; perspective: 1600px; }
@@ -399,7 +426,8 @@ body::before {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.08);
 }
 /* Stickers sit flat on the page: no shadow, no tilt (Alexis's rule). */
-.placed.sticker { width: 84px; }
+/* Width = the sticker's given size (app.js inline style). */
+.placed.sticker { }
 .placed.sticker svg, .placed.sticker img {
   width: 100%; height: auto; display: block; pointer-events: none;
 }
@@ -478,7 +506,7 @@ body::before {
 .star--cherry { color: var(--cherry); top: 1rem; right: 1.4rem; transform: rotate(14deg); }
 .star--chartreuse { color: var(--chartreuse); bottom: 1.2rem; right: 2.2rem; transform: rotate(-12deg); }
 
-/* --- Phone: the pencil case becomes a tray along the top --- */
+/* --- Phone: the pile pours along the top --- */
 @media (max-width: 720px) {
   #tabs { padding: .8rem .9rem .1rem; gap: .3rem .8rem; min-height: 76px; }
   .desk-btn--napkin { width: 118px; height: 98px; top: -10px; }
@@ -492,7 +520,9 @@ body::before {
   #supplies { height: 380px; min-height: 0; }
   .washi-roll, .drag-ghost.washi-roll { width: 78px; height: 78px; }
   .pen { width: 46%; }
-  .sticker-sheet { width: 96%; grid-template-columns: repeat(6, 1fr); }
+  .sticker-sheet { width: 96%; }
+  body.notebook-open #table { grid-template-columns: 1fr; }
+  body.notebook-open #supplies { display: none; }
   #page { min-height: 62vh; }
   #trash { right: .9rem; bottom: .9rem; }
 }

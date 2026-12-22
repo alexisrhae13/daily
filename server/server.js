@@ -82,10 +82,18 @@ function visibleDays(isoDate) {
   const key = mmdd(isoDate);
   return Object.fromEntries(Object.entries(DAYS).filter(([k]) => k <= key));
 }
+/* Every supply id a day references, however it's grouped: washi,
+   pens, tools (eraser), and stickers — flat list or 2–3 sheets. */
+function daySupplyIds(day) {
+  return [
+    ...(day.washi ?? []), ...(day.pens ?? []), ...(day.tools ?? []),
+    ...(day.stickers ?? []), ...(day.stickerSheets ?? []).flat(),
+  ];
+}
 function visibleSupplies(isoDate) {
   const ids = new Set();
   for (const day of Object.values(visibleDays(isoDate)))
-    for (const list of [day.washi, day.pens, day.stickers]) list.forEach((id) => ids.add(id));
+    daySupplyIds(day).forEach((id) => ids.add(id));
   return Object.fromEntries([...ids].filter((id) => SUPPLIES[id]).map((id) => [id, SUPPLIES[id]]));
 }
 
@@ -211,7 +219,7 @@ export function createServer({ dbPath } = {}) {
         const day = dayForIsoDate(today);
         if (!day) return json(res, 404, { error: "No page is set for today yet." });
         const supplies = {};
-        for (const id of [...day.washi, ...day.pens, ...day.stickers])
+        for (const id of daySupplyIds(day))
           if (SUPPLIES[id]) supplies[id] = SUPPLIES[id];
         // Only today's day, only today's supplies. Nothing future exists here.
         return json(res, 200, { date: today, timezone: user.timezone, day, supplies });
@@ -257,7 +265,7 @@ export function createServer({ dbPath } = {}) {
              const earlier = Object.keys(DAYS).filter(k => k <= key).sort();
              const fb = earlier[earlier.length-1];
              return fb ? { key: fb, ...DAYS[fb] }
-                       : { key, name: "", prompt: "", washi: [], pens: [], stickers: [] };
+                       : { key, name: "", prompt: "", washi: [], pens: [], tools: [], stickers: [] };
            }`
         : `/* Served filtered by server.js: only supplies for days up to today. */
            export const SUPPLIES = ${JSON.stringify(visibleSupplies(today))};

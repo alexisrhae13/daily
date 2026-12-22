@@ -19,13 +19,19 @@
  *   1000–1999  stickers
  *   2000–2999  washi tapes
  *   3000–3999  pens / markers / highlighters
+ *   4000–4999  desk tools (the eraser, for now)
  * Ids are forever: never reuse a retired id for a different supply, or old
  * saved pages would suddenly show the wrong thing. Just take the next
  * number in the range.
  *
  * HOW TO ADD A STICKER — two ways:
- *   A) Inline vector:  { id: 1010, kind: "sticker", name: "…", svg: "<svg …>" }
- *      Keep viewBox="0 0 100 100" so sizes stay consistent.
+ *   A) Inline vector:  { id: 1010, kind: "sticker", name: "…", size: 72,
+ *                        svg: "<svg …>" }
+ *      Keep viewBox="0 0 100 100"; `size` is the sticker's real width in
+ *      px on the sheet and page. Stickers are DIFFERENT sizes on purpose
+ *      (Alexis, 2026-12-22) — the sheet is flex-wrap, so big and small
+ *      stickers nestle together like a real sheet. No resizing once
+ *      placed: the size you were given is the size it is.
  *   B) Image file:     { id: 1011, kind: "sticker", name: "…",
  *                        image: "assets/stickers/my-art.png" }
  *      png / jpg / webp / gif / svg files all work — drop the file in an
@@ -62,33 +68,33 @@ const snowmanSvg = (scarf) =>
 export const SUPPLIES = {
   /* ---------------- Stickers (1000s) ---------------- */
   // Original Christmas set (12/22)
-  1001: { id: 1001, kind: "sticker", name: "Pine tree",    svg: treeSvg("#2d5a3d") },
-  1002: { id: 1002, kind: "sticker", name: "Snowman",      svg: snowmanSvg("#b23a48") },
-  1003: { id: 1003, kind: "sticker", name: "Cherry star",  svg: starSvg("#8a3446") },
-  1004: { id: 1004, kind: "sticker", name: "Cocoa mug",    svg: mugSvg("#b23a48") },
-  1005: { id: 1005, kind: "sticker", name: "Gift",         svg: giftSvg("#2d5a3d", "#35704a", "#e9b949") },
-  1006: { id: 1006, kind: "sticker", name: "Candle",       svg: candleSvg("#f3e5d8", "#f2a541") },
+  1001: { id: 1001, kind: "sticker", name: "Pine tree",    size: 96, svg: treeSvg("#2d5a3d") },
+  1002: { id: 1002, kind: "sticker", name: "Snowman",      size: 88, svg: snowmanSvg("#b23a48") },
+  1003: { id: 1003, kind: "sticker", name: "Cherry star",  size: 56, svg: starSvg("#8a3446") },
+  1004: { id: 1004, kind: "sticker", name: "Cocoa mug",    size: 72, svg: mugSvg("#b23a48") },
+  1005: { id: 1005, kind: "sticker", name: "Gift",         size: 80, svg: giftSvg("#2d5a3d", "#35704a", "#e9b949") },
+  1006: { id: 1006, kind: "sticker", name: "Candle",       size: 64, svg: candleSvg("#f3e5d8", "#f2a541") },
   // Gold-tone Christmas (12/23) — same art, gilded
-  1007: { id: 1007, kind: "sticker", name: "Gold star",    svg: starSvg("#d4a017") },
-  1008: { id: 1008, kind: "sticker", name: "Gilded tree",  svg: treeSvg("#8f9e62", "#a87c2a") },
-  1009: { id: 1009, kind: "sticker", name: "Gold gift",    svg: giftSvg("#c9a227", "#dcb84a", "#8a3446") },
-  1010: { id: 1010, kind: "sticker", name: "Gold candle",  svg: candleSvg("#f7ead1", "#e9b949") },
-  1011: { id: 1011, kind: "sticker", name: "Gold mug",     svg: mugSvg("#b8860b") },
-  1012: { id: 1012, kind: "sticker", name: "Chartreuse star", svg: starSvg("#8f9e62") },
+  1007: { id: 1007, kind: "sticker", name: "Gold star",    size: 60, svg: starSvg("#d4a017") },
+  1008: { id: 1008, kind: "sticker", name: "Gilded tree",  size: 92, svg: treeSvg("#8f9e62", "#a87c2a") },
+  1009: { id: 1009, kind: "sticker", name: "Gold gift",    size: 76, svg: giftSvg("#c9a227", "#dcb84a", "#8a3446") },
+  1010: { id: 1010, kind: "sticker", name: "Gold candle",  size: 58, svg: candleSvg("#f7ead1", "#e9b949") },
+  1011: { id: 1011, kind: "sticker", name: "Gold mug",     size: 68, svg: mugSvg("#b8860b") },
+  1012: { id: 1012, kind: "sticker", name: "Chartreuse star", size: 48, svg: starSvg("#8f9e62") },
   // Red & pink (12/24)
-  1013: { id: 1013, kind: "sticker", name: "Pink star",    svg: starSvg("#e58aa5") },
-  1014: { id: 1014, kind: "sticker", name: "Pink mug",     svg: mugSvg("#d96c85") },
-  1015: { id: 1015, kind: "sticker", name: "Rose gift",    svg: giftSvg("#b23a48", "#c94f63", "#f3c6d3") },
-  1016: { id: 1016, kind: "sticker", name: "Blush candle", svg: candleSvg("#f6dfe4", "#e58aa5") },
-  1017: { id: 1017, kind: "sticker", name: "Pink-scarf snowman", svg: snowmanSvg("#e58aa5") },
-  1018: { id: 1018, kind: "sticker", name: "Cranberry tree", svg: treeSvg("#7a2e3f") },
+  1013: { id: 1013, kind: "sticker", name: "Pink star",    size: 54, svg: starSvg("#e58aa5") },
+  1014: { id: 1014, kind: "sticker", name: "Pink mug",     size: 70, svg: mugSvg("#d96c85") },
+  1015: { id: 1015, kind: "sticker", name: "Rose gift",    size: 84, svg: giftSvg("#b23a48", "#c94f63", "#f3c6d3") },
+  1016: { id: 1016, kind: "sticker", name: "Blush candle", size: 62, svg: candleSvg("#f6dfe4", "#e58aa5") },
+  1017: { id: 1017, kind: "sticker", name: "Pink-scarf snowman", size: 90, svg: snowmanSvg("#e58aa5") },
+  1018: { id: 1018, kind: "sticker", name: "Cranberry tree", size: 94, svg: treeSvg("#7a2e3f") },
   // Wintery blue (12/25)
-  1019: { id: 1019, kind: "sticker", name: "Ice star",     svg: starSvg("#7fb3d5") },
-  1020: { id: 1020, kind: "sticker", name: "Blue-scarf snowman", svg: snowmanSvg("#3d6e9e") },
-  1021: { id: 1021, kind: "sticker", name: "Frosty tree",  svg: treeSvg("#3d6e9e", "#5b7a99") },
-  1022: { id: 1022, kind: "sticker", name: "Blue mug",     svg: mugSvg("#3d6e9e") },
-  1023: { id: 1023, kind: "sticker", name: "Blue gift",    svg: giftSvg("#2e4a6b", "#3d6e9e", "#cfe3f2") },
-  1024: { id: 1024, kind: "sticker", name: "Ice candle",   svg: candleSvg("#dfeef7", "#7fb3d5") },
+  1019: { id: 1019, kind: "sticker", name: "Ice star",     size: 58, svg: starSvg("#7fb3d5") },
+  1020: { id: 1020, kind: "sticker", name: "Blue-scarf snowman", size: 86, svg: snowmanSvg("#3d6e9e") },
+  1021: { id: 1021, kind: "sticker", name: "Frosty tree",  size: 92, svg: treeSvg("#3d6e9e", "#5b7a99") },
+  1022: { id: 1022, kind: "sticker", name: "Blue mug",     size: 66, svg: mugSvg("#3d6e9e") },
+  1023: { id: 1023, kind: "sticker", name: "Blue gift",    size: 78, svg: giftSvg("#2e4a6b", "#3d6e9e", "#cfe3f2") },
+  1024: { id: 1024, kind: "sticker", name: "Ice candle",   size: 60, svg: candleSvg("#dfeef7", "#7fb3d5") },
   /* Example image-file sticker (not on any day yet — copy this shape):
      1025: { id: 1025, kind: "sticker", name: "Josie's drawing",
              image: "assets/stickers/josie-drawing.png" },        */
@@ -119,6 +125,13 @@ export const SUPPLIES = {
   3008: { id: 3008, kind: "pen",         name: "Midnight blue pen", color: "#2e4a6b" },
   3009: { id: 3009, kind: "marker",      name: "Ice blue marker",   color: "#5b93bd" },
   3010: { id: 3010, kind: "highlighter", name: "Sky highlighter",   color: "rgba(160,205,235,.55)" },
+
+  /* ---------------- Desk tools (4000s) ----------------
+     The eraser (Alexis, 2026-12-22): floats in the supplies like
+     everything else, same width as a highlighter. Pick it up and rub
+     over strokes/text/highlight to lift them off today's page.
+     Stickers and washi are physical — peel those off to the trash. */
+  4001: { id: 4001, kind: "eraser", name: "Eraser", color: "#e58aa5" },
 };
 
 /* Look up one supply by global id. Days store ids; this resolves them —

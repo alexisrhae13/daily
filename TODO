@@ -48,3 +48,20 @@ caps/clips, torn-edge washi, quieter washi-tape buttons, phone tray layout,
 reduced-motion support. Desk sounds synthesized in src/sounds.js (sticker
 peel, place pat, washi tear, pen scratch that follows speed, page flip,
 trash crumple) with a "♪ sounds" toggle that remembers your choice.
+
+[Alexis, 2026-12-22 — evening]
+[x] Add an eraser floating around in the supplies, same width as highlighter.
+    -> Done: supply 4001 (new 4000s desk-tools range), tumbles in the pile,
+       click to pick up, rub over strokes/typed text/highlight to lift them.
+       Stickers/washi stay physical — drag those to the trash. Undo restores.
+[x] Remove the box shading around the supplies — poured out on the table.
+    -> Done: tray/box gone; supplies sit directly on the corkboard,
+       rummage area unchanged (just invisible).
+[x] "Notebook so far": remove supplies (shoved to the left, notebook open).
+    -> Done: pile slides/fades out left, page takes the table, trash hides;
+       returning restores today's pile. Flipping no longer re-renders supplies.
+[x] Stickers will be different sizes — sticker sheet flex-enabled.
+    -> Done: supply `size` field (48–96px in samples), sheet is flex-wrap.
+[x] Possibly two or three sticker sheets — sample?
+    -> Done: themes.js `stickerSheets: [[...],[...]]`; 12/24 is the sample
+       two-sheet day. Preview: index.html?date=2026-12-24.

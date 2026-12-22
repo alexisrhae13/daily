@@ -24,6 +24,9 @@ Every idea gets judged against the mission:
 - **Bead days.** Special days could have beads — the little black-and-white
   letter beads people add to journals. Spell a word, string of beads laid
   across the page, each bead a letter. Maybe one word, maybe your name day.
+- ~~Eraser floating in the supplies, same width as a highlighter.~~
+  ✅ Done 2026-12-22: rubs out strokes, typed text, and highlight on
+  today's page; stickers/washi still go to the trash.
 - **Typewriter days.** Other special days could be typewriters: typewriter
   font and mechanic — monospace, ink ribbon texture, maybe a carriage-return
   sound and the line has to fit the page width like a real typewriter.
