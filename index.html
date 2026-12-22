@@ -1,35 +1,99 @@
 <!doctype html>
 <!--
   index.html — the tabletop.
-  Layout idea (Alexis's sketch): look down at a wooden table.
-  Supplies on the LEFT, blank ring-bound notebook on the RIGHT.
-  No words or hints on the page itself; three tabs on top:
-  Undo / About / Notebook so far (+ Restart page).
+  Look down at a wooden table: today's supplies on the LEFT, blank
+  ring-bound notebook on the RIGHT, trash can within reach.
+  No words or hints on the page itself. Tabs on top:
+  Undo / About / Notebook so far / Restart page.
+  Style borrowed from JeoJadeCollective: Caveat handwriting, cherry +
+  chartreuse on paper, washi-tape buttons, wobbly star stickers.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Daily Digital Drag Journal</title>
+  <!-- Handwritten accent (Caveat) + elegant serif, same pairing as JeoJadeCollective -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Caveat:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
+  <!-- Reusable hand-drawn star, defined once, reused with <use> (from JeoJadeCollective) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="star-sticker" viewBox="0 0 100 100">
+      <path d="M50 6 C53 26 58 34 66 38 C78 42 88 40 94 42 C86 48 76 52 70 60 C74 72 78 82 80 92 C68 86 60 80 50 78 C40 80 32 86 20 92 C22 82 26 72 30 60 C24 52 14 48 6 42 C12 40 22 42 34 38 C42 34 47 26 50 6 Z" fill="currentColor" />
+    </symbol>
+  </svg>
+
   <nav id="tabs">
-    <button id="tab-undo">Undo</button>
-    <button id="tab-about">About</button>
-    <button id="tab-notebook">Notebook so far</button>
-    <button id="tab-restart">Restart page</button>
+    <button id="tab-undo" class="button">Undo</button>
+    <button id="tab-about" class="button button--cherry">About</button>
+    <button id="tab-notebook" class="button">Notebook so far</button>
+    <button id="tab-restart" class="button button--cherry">Restart page</button>
+    <!-- Handwritten date label; in notebook mode it names the page you're viewing -->
+    <span id="date-label" aria-live="polite"></span>
   </nav>
 
   <main id="table">
-    <!-- Left: today's predetermined supplies, filled in by app.js from themes.js -->
+    <!-- Left: today's predetermined supplies, filled in by app.js from
+         themes.js (which days) + supplies.js (what each id is). -->
     <aside id="supplies" aria-label="Today's supplies"></aside>
 
-    <!-- Right: the blank page. Items land here as absolutely-positioned divs. -->
-    <section id="page" aria-label="Journal page"></section>
+    <!-- Right: the blank page. Items land here as absolutely-positioned divs.
+         The flip arrows only appear in "Notebook so far" mode. -->
+    <div id="page-wrap">
+      <button id="flip-back" class="flip" aria-label="Flip to previous day" hidden>‹</button>
+      <section id="page" aria-label="Journal page"></section>
+      <button id="flip-forward" class="flip" aria-label="Flip to next day" hidden>›</button>
+    </div>
   </main>
 
-  <dialog id="about"></dialog>
+  <!-- Trash can: drag any placed item here to throw it away. -->
+  <div id="trash" aria-label="Trash can — drag items here to remove them">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M25 32 L32 88 Q33 94 40 94 L60 94 Q67 94 68 88 L75 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <path d="M18 32 L82 32" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <path d="M40 32 L42 20 L58 20 L60 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <path d="M42 46 L44 80 M58 46 L56 80" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <span>trash</span>
+  </div>
+
+  <!-- Pen popover: appears when you pick up a pen — draw, or text large/small. -->
+  <div id="pen-menu" hidden role="menu" aria-label="Pen options">
+    <button data-pen-mode="draw" class="button">✎ draw</button>
+    <button data-pen-mode="text-large" class="button button--cherry">text, large</button>
+    <button data-pen-mode="text-small" class="button">text, small</button>
+  </div>
+
+  <!-- About: just another page in the journal, in Lexi's handwriting, black ink. -->
+  <dialog id="about" aria-label="About this journal">
+    <svg class="star star--cherry" aria-hidden="true"><use href="#star-sticker"/></svg>
+    <svg class="star star--chartreuse" aria-hidden="true"><use href="#star-sticker"/></svg>
+    <p class="about-prompt-label">Something to write about today <span class="sign">—Lexi</span></p>
+    <p class="about-prompt" id="about-prompt">Write about one present under the tree and why you bought it.</p>
+    <hr />
+    <p>Hi. This is my little journal, and the whole idea is that the choosing
+    is already done for you. Every day you get one page, one prompt, and a
+    small pile of supplies — a few washi tapes, some pens, one sticker sheet.
+    You don't shop for them, you don't organize them, you don't decide
+    anything. You just drag, peel, place, and write.</p>
+    <p>It's all the art supplies you can't afford or don't want to store.
+    The joy of a full craft drawer with none of the cost, the clutter, or
+    the guilt of the half-used sticker book in a tote somewhere. The
+    constraints are the fun part: stickers are the size they are, tape only
+    gets longer, and you write in the colors you were handed — like a real
+    page, with real supplies, on a real table.</p>
+    <p>When you're done, the page goes in the notebook. Tomorrow there's a
+    new set waiting. And when you want to look back, you flip — one page at
+    a time, all the way back to January 1. No searching, no skipping. Just
+    your year, in your handwriting, one small page at a time.</p>
+    <p class="sign">— Lexi</p>
+    <form method="dialog"><button class="button">back to my page</button></form>
+  </dialog>
+
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

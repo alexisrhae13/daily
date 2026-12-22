@@ -1,18 +1,68 @@
-/* styles.css — wooden table, paper page, real-supply feel. */
+/* styles.css — wooden table, paper page, real-supply feel.
+   Palette, fonts, washi-tape buttons, and star stickers borrowed from
+   JeoJadeCollective (Alexis's other site) so the two feel like family. */
+
+/* Design tokens — same values as JeoJadeCollective. Edit here to reskin. */
+:root {
+  --brown: #4a2f25;
+  --brown-soft: #6b5142;
+  --paper: #f7efe4;
+  --paper-deep: #ebdfcb;
+  --paper-glow: #fdfaf4;
+  --chartreuse: #8f9e62;
+  --chartreuse-pale: #e4e8c8;
+  --cherry: #8a3446;
+  --cherry-pale: #e9d0d5;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Palatino, serif;
+  --font-hand: "Caveat", cursive;
+  --shadow-soft: 0 18px 45px rgba(74, 47, 37, 0.10);
+}
+
 * { box-sizing: border-box; }
 body {
-  margin: 0; min-height: 100vh;
-  /* Wooden table: layered warm browns. Swap for a photo texture later. */
+  margin: 0; min-height: 100vh; color: var(--brown);
+  font-family: var(--font-display);
+  /* Wooden table: layered warm browns, in the JeoJade brown family. */
   background:
     repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 140px),
     linear-gradient(160deg, #9a6a44, #7c5233 55%, #8a5f3a);
-  font-family: Georgia, serif;
 }
-#tabs { display: flex; gap: .5rem; padding: .6rem 1rem; }
-#tabs button {
-  border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer;
-  background: #f3e5d8; color: #4a3220; font: inherit;
+
+/* --- Washi-tape buttons (from JeoJadeCollective .button) --- */
+.button {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.45rem 1.3rem;
+  font-family: var(--font-hand); font-size: 1.25rem; font-weight: 600;
+  letter-spacing: 0.02em; color: var(--brown); cursor: pointer;
+  background:
+    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.18) 90%),
+    linear-gradient(to right, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.55) 98%),
+    linear-gradient(var(--chartreuse-pale), var(--chartreuse-pale));
+  border: 1px solid rgba(255,255,255,0.5);
+  border-left: 1px dashed rgba(74,47,37,0.22);
+  border-right: 1px dashed rgba(74,47,37,0.22);
+  box-shadow: 0 6px 14px rgba(74,47,37,0.16);
+  transform: rotate(-2deg);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
+.button:hover, .button:focus-visible {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 10px 20px rgba(74,47,37,0.22);
+}
+.button--cherry {
+  background:
+    linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.18) 90%),
+    linear-gradient(to right, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.55) 98%),
+    linear-gradient(var(--cherry-pale), var(--cherry-pale));
+}
+.button.armed { outline: 3px solid var(--cherry); } /* Restart, tap-again state */
+
+#tabs { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; padding: .8rem 1.2rem; }
+#date-label {
+  margin-left: auto; font-family: var(--font-hand); font-size: 1.5rem;
+  font-weight: 600; color: var(--paper-glow); transform: rotate(-1deg);
+}
+
 #table {
   display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem;
   padding: 0 1.5rem 1.5rem; align-items: start;
@@ -21,12 +71,24 @@ body {
 .supply { cursor: grab; touch-action: none; user-select: none; }
 .supply:active { cursor: grabbing; }
 .washi-strip { height: 28px; border-radius: 2px; opacity: .85; }
-.sticker-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem;
-  background: #fdfaf4; padding: .6rem; border-radius: 8px; }
-.sticker-sheet .supply svg { width: 100%; height: auto; display: block; }
-.pen { height: 14px; border-radius: 7px; }
+.sticker-sheet {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem;
+  background: var(--paper-glow); padding: .6rem; border-radius: 8px;
+  box-shadow: var(--shadow-soft);
+}
+.sticker-sheet .supply svg, .sticker-sheet .supply img {
+  width: 100%; height: auto; display: block;
+}
+.pen {
+  height: 16px; border-radius: 8px; position: relative;
+  box-shadow: inset 0 -3px 5px rgba(0,0,0,.18);
+}
+.pen.picked-up { outline: 3px solid var(--paper-glow); transform: translateX(10px) rotate(-2deg); }
+
+/* --- The page --- */
+#page-wrap { display: flex; align-items: stretch; gap: .4rem; }
 #page {
-  position: relative; min-height: 78vh; background: #fffdf7;
+  position: relative; flex: 1; min-height: 78vh; background: #fffdf7;
   border-radius: 6px 14px 14px 6px;
   box-shadow: 0 18px 40px rgba(0,0,0,.35);
   /* Ring binding holes down the left edge. */
@@ -34,14 +96,76 @@ body {
   background-size: 100% 64px; background-repeat: repeat-y;
   overflow: hidden; touch-action: none;
 }
+.flip {
+  align-self: center; width: 2.4rem; height: 5rem; border: 0; cursor: pointer;
+  border-radius: 999px; font-size: 1.8rem; color: var(--brown);
+  background: var(--paper); box-shadow: 0 6px 14px rgba(74,47,37,0.25);
+}
+.flip:disabled { opacity: .3; cursor: default; }
+
 .placed { position: absolute; touch-action: none; user-select: none; }
 .placed.washi { height: 28px; mix-blend-mode: multiply; opacity: .8; }
-.placed.sticker { width: 84px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
-.placed.sticker svg { width: 100%; height: auto; display: block; }
-/* Pull tabs on washi ends + corner knob for rotation (added by app.js). */
-.handle { position: absolute; width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; border: 2px solid #b23a48; cursor: ew-resize; }
+/* Stickers: fixed size, NO shadow, NO tilt — they sit flat like real ones.
+   (Per Alexis's TODO: shadow and pre-placement tilting removed.) */
+.placed.sticker { width: 84px; }
+.placed.sticker svg, .placed.sticker img { width: 100%; height: auto; display: block; }
+.placed.text {
+  font-family: var(--font-hand); font-weight: 600; line-height: 1.1;
+  max-width: 70%; white-space: pre-wrap; cursor: grab;
+}
+.placed.text.highlighted { padding: 0 .3em; } /* highlighter swipe behind words */
+.placed.drawing { inset: 0; pointer-events: none; } /* ink layer; undo/restart remove it */
+.placed.selected { outline: 2px dashed rgba(138,52,70,.55); outline-offset: 4px; }
+
+/* Handles exist ONLY on the selected item (added/removed by app.js):
+   pull tabs on washi ends + a corner knob for rotation. No popup bar. */
+.handle {
+  position: absolute; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--paper-glow); border: 2px solid var(--cherry); cursor: ew-resize;
+  touch-action: none;
+}
+
+/* --- Trash can --- */
+#trash {
+  position: fixed; right: 1.2rem; bottom: 1.2rem; width: 76px;
+  text-align: center; color: var(--paper-deep); opacity: .85;
+  font-family: var(--font-hand); font-size: 1.1rem; line-height: 1;
+  transition: transform .15s ease, color .15s ease, opacity .15s ease;
+}
+#trash svg { width: 54px; height: 54px; display: block; margin: 0 auto; }
+#trash.over { color: #fff; opacity: 1; transform: scale(1.18) rotate(-4deg); }
+
+/* --- Pen menu (draw / text large / text small) --- */
+#pen-menu {
+  position: fixed; z-index: 50; display: flex; gap: .6rem;
+  padding: .7rem; border-radius: 12px; background: rgba(247,239,228,.95);
+  box-shadow: var(--shadow-soft);
+}
+#pen-menu[hidden] { display: none; }
+
+/* --- About: another journal page, handwriting, black ink --- */
+#about {
+  max-width: 34rem; width: calc(100vw - 3rem); border: 0; padding: 2.4rem 2.6rem;
+  background: #fffdf7; color: #1a1a1a; border-radius: 6px 14px 14px 6px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.4);
+  background-image: radial-gradient(circle at 18px 40px, #d8cfc0 7px, transparent 8px);
+  background-size: 100% 64px; background-repeat: repeat-y;
+  font-family: var(--font-hand); font-size: 1.45rem; line-height: 1.35;
+}
+#about::backdrop { background: rgba(58,38,26,.55); }
+#about hr { border: 0; border-top: 2px dashed rgba(74,47,37,.3); margin: 1.2rem 0; }
+.about-prompt-label { font-size: 1.7rem; font-weight: 700; margin: 0; }
+.about-prompt { font-size: 1.9rem; margin: .3rem 0 0; }
+#about .sign { text-align: right; font-weight: 700; }
+.about-prompt-label .sign { font-size: 1.3rem; }
+
+/* Star stickers (from JeoJadeCollective), decorating the About page. */
+.star { position: absolute; width: 2.6rem; height: 2.6rem; }
+.star--cherry { color: var(--cherry); top: 1rem; right: 1.4rem; transform: rotate(14deg); }
+.star--chartreuse { color: var(--chartreuse); bottom: 1.2rem; right: 2.2rem; transform: rotate(-12deg); }
+
 @media (max-width: 700px) {
   #table { grid-template-columns: 1fr; }
   #supplies { flex-direction: row; flex-wrap: wrap; }
+  #date-label { margin-left: 0; }
 }
