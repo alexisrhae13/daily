@@ -491,9 +491,12 @@ function startStroke(event) {
 }
 
 /* Typed words, in the pen's color, in handwriting, large or small.
-   With a highlighter, the words get a translucent swipe behind them. */
+   With a highlighter, the words get a translucent swipe behind them.
+   No emojis: a pen can't draw one, so typed text strips them out —
+   words stay ink (Alexis, 2026-12-22). */
 function placeText(event, fontSize) {
-  const text = prompt(`Write with your ${activePen.name}:`);
+  const raw = prompt(`Write with your ${activePen.name}:`);
+  const text = raw?.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
   if (!text) return;
   snapshot();
   const el = document.createElement("div");
@@ -567,7 +570,7 @@ document.querySelector("#tab-restart").addEventListener("click", (e) => {
 const soundToggleEl = document.querySelector("#sound-toggle");
 function paintSoundToggle() {
   const on = !snd.isMuted();
-  soundToggleEl.textContent = on ? "♪ sounds" : "sounds off";
+  soundToggleEl.textContent = on ? "sounds on" : "sounds off";
   soundToggleEl.setAttribute("aria-pressed", String(on));
 }
 soundToggleEl.addEventListener("click", () => {

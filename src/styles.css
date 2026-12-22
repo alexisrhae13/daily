@@ -263,9 +263,10 @@ body::before {
 .placed.drawing { inset: 0; pointer-events: none; }
 .placed.selected { outline: 2px dashed rgba(138,52,70,.5); outline-offset: 5px; border-radius: 4px; }
 
-/* Handles only on the selected item: washi pull tabs + rotate knob. */
+/* Handles only on the selected item: washi pull tabs + rotate knob.
+   28px: sized for real fingers, not cursor precision (IDEAS.md 🍒). */
 .handle {
-  position: absolute; width: 22px; height: 22px; border-radius: 50%;
+  position: absolute; width: 28px; height: 28px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, var(--paper-deep));
   border: 2px solid var(--cherry); cursor: ew-resize; touch-action: none;
   box-shadow: 0 3px 7px rgba(58,38,26,.3);
