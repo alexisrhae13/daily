@@ -50,7 +50,11 @@ let penMode = null;            // "draw" | "text-large" | "text-small"
 let selected = null;           // the one placed item showing handles
 const undoStack = [];          // snapshots of page HTML; simplest undo that works
 
-const isoDay = (d) => d.toISOString().slice(0, 10);
+/* Local calendar date (not UTC — toISOString would roll to tomorrow
+   during a late-night page in Kentucky, and the server would rightly
+   refuse the save). */
+const isoDay = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const pageKey = (d) => `page-${isoDay(d)}`;
 const isToday = (d) => isoDay(d) === isoDay(today);
 const prettyDate = (d) =>
@@ -115,10 +119,28 @@ function stickerArt(supply) {
 }
 
 /* ---------- Pages: load, save, flip ----------
-   Each day's page is saved separately in localStorage under its date.
+   Two homes for a page, same shape ({ v: 1, html }):
+   - Served by server/server.js and signed in via magic link: pages
+     live in the database (GET /api/pages, PUT /api/pages/<today>).
+     The server enforces the midnight lock; we just ask nicely.
+   - Static (GitHub Pages) or signed out: localStorage, as before.
    Saving strips selection/handles — those are UI, not journal. */
+let serverPages = null; // Map<'YYYY-MM-DD', html> when signed in, else null
+let saveTimer = null;
+
+async function initServerPages() {
+  try {
+    const res = await fetch("/api/pages");
+    if (!res.ok) return; // static hosting / signed out: localStorage it is
+    const { pages } = await res.json();
+    serverPages = new Map(pages.map((p) => [p.date, p.page?.html || ""]));
+  } catch { /* offline or file:// — localStorage fallback */ }
+}
+
 function loadPage(date) {
-  pageEl.innerHTML = localStorage.getItem(pageKey(date)) || "";
+  pageEl.innerHTML = serverPages
+    ? serverPages.get(isoDay(date)) || ""
+    : localStorage.getItem(pageKey(date)) || "";
   select(null);
 }
 function savePage() {
@@ -126,7 +148,21 @@ function savePage() {
   const clone = pageEl.cloneNode(true);
   clone.querySelectorAll(".handle").forEach((h) => h.remove());
   clone.querySelectorAll(".selected").forEach((el) => el.classList.remove("selected"));
-  localStorage.setItem(pageKey(viewing), clone.innerHTML);
+  const html = clone.innerHTML;
+  if (!serverPages) {
+    localStorage.setItem(pageKey(viewing), html);
+    return;
+  }
+  serverPages.set(isoDay(viewing), html);
+  // Debounce: dragging fires many saves; the database wants the last one.
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fetch(`/api/pages/${isoDay(viewing)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page: { v: 1, html } }),
+    }).catch(() => { /* next save retries; page also lives in serverPages */ });
+  }, 600);
 }
 function snapshot() {
   undoStack.push(pageEl.innerHTML);
@@ -541,6 +577,9 @@ soundToggleEl.addEventListener("click", () => {
 });
 paintSoundToggle();
 
-/* ---------- First paint ---------- */
+/* ---------- First paint ----------
+   Ask the server for saved pages first (instant 401/404 when static),
+   then paint. Either way the table looks the same. */
+await initServerPages();
 loadPage(viewing);
 renderSupplies(viewing);

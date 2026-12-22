@@ -98,3 +98,25 @@ Three pieces, all boring on purpose:
   ritual/anticipation. Revisit if users grieve blanks. (Garcia's take)
 - 2026-12-22: Print/year-end keepsake: revisit later. (Alexis)
 - Email provider: undecided; Resend free tier is the toe-dip.
+
+## Built: v1 backend (2026-12-22)
+- **SQLite first, zero dependencies.** Node 24 `node:http` + `node:sqlite`
+  + built-in fetch. No npm install, no build step. Postgres swap path:
+  replace `server/db.js`; SQL is standard, table shapes unchanged.
+- Tables as sketched: `users` (email unique, token_hash only — never the
+  raw token), `pages` (PK user_id+date, page_json), `email_log`.
+- Magic link `/n/<token>` sets a signed httpOnly cookie. The cookie is
+  separate from the token, so rotating links (fresh-link endpoint, daily
+  email) never logs out a device.
+- No-sneak-peek is enforced on static files too: the server serves
+  `themes.js`/`supplies.js` filtered to days ≤ today. Future sets never
+  reach the browser. (GitHub Pages static mode still shows everything —
+  it's the public prototype; the real notebook is the server.)
+- Midnight lock + no backfill enforced in `PUT /api/pages/:date` (403s
+  with friendly copy). Frontend falls back to localStorage when static.
+- Daily email via Resend; dry-run logging when no API key. Subject is
+  "Today's page is ready" — no theme name, ever.
+- Known v1 limits: page_json is `{v:1, html}` (structured items later);
+  days are MM-DD keyed, so next January the December sets filter out
+  until days become year-aware; send-hour is first-run-of-day, not 7am.
+- Run/deploy: see `server/README.md`. Tests: `node server/test.js`.

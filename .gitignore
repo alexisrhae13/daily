@@ -1,0 +1,5 @@
+# The journal database is user data — never commit it.
+server/data/
+*.db
+*.db-wal
+*.db-shm

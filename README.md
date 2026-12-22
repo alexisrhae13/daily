@@ -61,3 +61,18 @@ so ES modules load). No build step — plain HTML/CSS/JS, heavily commented.
 Style (Caveat handwriting, cherry/chartreuse/paper palette, washi-tape
 buttons, wobbly star stickers) borrowed from
 [JeoJadeCollective](https://github.com/alexisrhae13/JeoJadeCollective).
+
+## Run the real thing (backend)
+
+The notebook with magic-link login, database-saved pages, midnight
+lock, and no sneak peeks — Node 24, zero dependencies:
+
+```sh
+node server/test.js     # 11 end-to-end checks
+node server/server.js   # http://localhost:3000
+```
+
+Sign up via `POST /api/signup` (dev mode returns your link), open it,
+and your page saves to `server/data/daily.db`. Full run/deploy notes
+(including Railway) live in [`server/README.md`](server/README.md);
+the decisions behind it are in [`BACKEND.md`](BACKEND.md).
