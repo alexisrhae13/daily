@@ -62,3 +62,39 @@ not the product.
 ## Decisions
 - 2026-12-22: Past pages read-only; no future theme previews, ever. (Alexis)
 - 2026-12-22: Daily email link is the front door. (Alexis)
+
+## Small backend sketch (2026-12-22)
+Three pieces, all boring on purpose:
+1. **The app server** — one small Node service. Serves the page, checks the
+   magic-link token, returns only themes/pages dated <= today, accepts page
+   saves only for today (user timezone), locks at midnight.
+2. **The database** — Postgres. Tables: users, pages (user_id+date PK,
+   page_json), supplies, days (date -> supply id combinations), email_log.
+   This is where the data is saved — not on the user's phone, not in email.
+3. **The email sender** — a daily job (cron) that asks the DB who gets
+   today's link and sends via an email API (Resend/Postmark). Email is just
+   the doorbell; the notebook lives in the database.
+
+### Low-cost hosting options (checked Dec 2026)
+- **Railway Hobby: $5/mo** including $5 usage — app + Postgres often fit
+  inside it for a small, quiet app. Simplest one-bill start.
+- **Render: ~$13/mo** — $7 always-on app + $6 Postgres. Free tier spins
+  down and free DB expires in 30 days, so not for real journals.
+- **Neon Postgres free** (1GB, scales to zero) + a tiny app host — $0 to
+  start, usage pricing later (~$19-23/mo always-on).
+- **Fly.io** app machines are cheap (~$3.69/mo) but managed Postgres
+  starts ~$38/mo. Skip for v1.
+- **Email:** Resend free = 3,000/mo (100/day) — enough for ~100 daily
+  users; Pro $20/mo for 50,000. Postmark $15/mo for 10,000, best
+  deliverability reputation.
+- **Domain:** ~$12-15/year. Total realistic v1: **$5-13/month.**
+
+## Decisions (continued)
+- 2026-12-22: Pages lock at midnight (user timezone). (Alexis)
+- 2026-12-22: Missed days stay blank in the notebook. Whether a missed
+  day can be completed later: leaning NO — ink is ink, and a blank page
+  honestly says "that day was full of other things." A grace window
+  (e.g. finish yesterday until noon) would soften it but weakens the
+  ritual/anticipation. Revisit if users grieve blanks. (Garcia's take)
+- 2026-12-22: Print/year-end keepsake: revisit later. (Alexis)
+- Email provider: undecided; Resend free tier is the toe-dip.
