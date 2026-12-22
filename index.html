@@ -1,12 +1,17 @@
 <!doctype html>
 <!--
   index.html — the tabletop.
-  Look down at a corkboard desk: today's supplies on the LEFT, blank
-  ring-bound notebook on the RIGHT, trash can within reach.
-  No words or hints on the page itself. Tabs on top:
-  Undo / About / Notebook so far / Restart page.
+  Bird's-eye view of a desk: a jumbled pencil case on the LEFT
+  (sticker sheet at the bottom, washi rolls and pens tumbled on top —
+  rummage by dragging things around, drag onto the page to use them),
+  a stack of paper on the RIGHT, trash can within reach.
+  No words on the page, and no words on the buttons either: the
+  controls are desk objects. Napkin + coffee (top right) = About,
+  binder clip = Notebook so far, paper clip = Undo, post-it =
+  Restart page, pushpin = sounds. Hover/focus shows a tooltip;
+  aria-labels name them for screen readers.
   Style borrowed from JeoJadeCollective: Caveat handwriting, cherry +
-  chartreuse on paper, washi-tape buttons, wobbly star stickers.
+  chartreuse on paper, wobbly star stickers.
 -->
 <html lang="en">
 <head>
@@ -27,27 +32,96 @@
     </symbol>
   </svg>
 
-  <nav id="tabs">
-    <button id="tab-undo" class="button">Undo</button>
-    <button id="tab-about" class="button button--cherry">About</button>
-    <button id="tab-notebook" class="button">Notebook so far</button>
-    <button id="tab-restart" class="button button--cherry">Restart page</button>
-    <!-- Desk sounds on/off (peel, pen scratch, page flip…). Choice is remembered. -->
-    <button id="sound-toggle" class="button" aria-pressed="true" title="Desk sounds on or off">sounds on</button>
+  <!-- Desk-object controls, scattered along the top of the desk.
+       No words on them (Alexis's experiment): each is a thing you'd
+       find lying there, with a tooltip on hover/focus and an
+       aria-label for screen readers. -->
+  <nav id="tabs" aria-label="Journal controls">
+    <!-- Undo: a paper clip, bent wire and all. -->
+    <button id="tab-undo" class="desk-btn desk-btn--clip" data-tip="Undo"
+            aria-label="Undo" title="Undo">
+      <svg viewBox="0 0 60 100" aria-hidden="true">
+        <path d="M42 88 V30 a12 12 0 0 0 -24 0 v46 a7 7 0 0 0 14 0 V36"
+              fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <!-- Notebook so far: a binder clip — it holds pages together. -->
+    <button id="tab-notebook" class="desk-btn desk-btn--binder" data-tip="Notebook so far"
+            aria-label="Notebook so far" title="Notebook so far" aria-pressed="false">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M38 44 C34 22 40 8 50 8 C60 8 66 22 62 44" fill="none"
+              stroke="#c9ced6" stroke-width="5" stroke-linecap="round"/>
+        <path d="M22 92 L30 44 H70 L78 92 Z" fill="#33302e"/>
+        <path d="M22 92 H78" stroke="#c9ced6" stroke-width="6" stroke-linecap="round"/>
+        <path d="M30 44 H70" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+      </svg>
+    </button>
+    <!-- Restart page: a fresh post-it. Armed state scribbles "sure?"
+         on it — the one word we keep, because clearing a page should
+         never be a surprise. -->
+    <button id="tab-restart" class="desk-btn desk-btn--postit" data-tip="Restart page"
+            aria-label="Restart page" title="Restart page">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M68 30 a20 20 0 1 1 -6 14" fill="none" stroke="currentColor"
+              stroke-width="5" stroke-linecap="round"/>
+        <path d="M56 22 L68 30 L54 36" fill="none" stroke="currentColor"
+              stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="postit-sure" aria-hidden="true">sure?</span>
+    </button>
+    <!-- Sounds: a pushpin. Sound arcs show when on, a slash when off. -->
+    <button id="sound-toggle" class="desk-btn desk-btn--pin" data-tip="Desk sounds"
+            aria-label="Desk sounds on or off" title="Desk sounds" aria-pressed="true">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="42" cy="38" r="24" class="pin-head"/>
+        <circle cx="34" cy="30" r="7" fill="rgba(255,255,255,.55)"/>
+        <path d="M56 54 L78 80" stroke="#8b8f98" stroke-width="5" stroke-linecap="round"/>
+        <g class="pin-sound" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">
+          <path d="M74 22 a26 26 0 0 1 6 20"/>
+          <path d="M84 14 a38 38 0 0 1 8 32"/>
+        </g>
+        <path class="pin-slash" d="M16 78 L84 14" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </button>
     <!-- Handwritten date label; in notebook mode it names the page you're viewing -->
     <span id="date-label" aria-live="polite"></span>
+    <!-- About: a napkin peeking in from the top-right corner, coffee
+         cup on it, steam curling. Alexis almost always has one. -->
+    <button id="tab-about" class="desk-btn desk-btn--napkin" data-tip="About"
+            aria-label="About" title="About">
+      <svg viewBox="0 0 160 130" aria-hidden="true">
+        <path d="M62 34 q5 -10 0 -18 M84 34 q5 -10 0 -18" fill="none"
+              stroke="rgba(107,81,66,.55)" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="76" cy="104" rx="52" ry="12" fill="rgba(74,47,37,.14)"/>
+        <path d="M34 48 h84 l-7 48 a10 10 0 0 1 -10 8 H51 a10 10 0 0 1 -10 -8 Z"
+              fill="#fffaf0" stroke="rgba(74,47,37,.25)" stroke-width="2"/>
+        <ellipse cx="76" cy="48" rx="42" ry="9" fill="#5b3a26"/>
+        <ellipse cx="76" cy="47" rx="34" ry="6.5" fill="#7a4f30"/>
+        <path d="M118 58 q26 4 20 22 q-5 15 -26 13" fill="none"
+              stroke="#fffaf0" stroke-width="9" stroke-linecap="round"/>
+        <path d="M118 58 q26 4 20 22 q-5 15 -26 13" fill="none"
+              stroke="rgba(74,47,37,.25)" stroke-width="2" stroke-linecap="round"/>
+        <!-- a tiny star doodle on the cup, our motif -->
+        <use href="#star-sticker" x="62" y="66" width="28" height="28" color="#8a3446"/>
+      </svg>
+    </button>
   </nav>
 
   <main id="table">
-    <!-- Left: today's predetermined supplies, filled in by app.js from
-         themes.js (which days) + supplies.js (what each id is). -->
+    <!-- Left: the pencil case. Today's predetermined supplies, jumbled:
+         sticker sheet at the bottom, washi rolls + pens on top.
+         Filled in by app.js from themes.js + supplies.js. -->
     <aside id="supplies" aria-label="Today's supplies"></aside>
 
     <!-- Right: the blank page. Items land here as absolutely-positioned divs.
          The flip arrows only appear in "Notebook so far" mode. -->
     <div id="page-wrap">
       <button id="flip-back" class="flip" aria-label="Flip to previous day" hidden>‹</button>
-      <section id="page" aria-label="Journal page"></section>
+      <!-- A sheet of paper on top of other sheets: the stack's lower
+           sheets are the pseudo-elements in styles.css. -->
+      <div id="paper-stack">
+        <section id="page" aria-label="Journal page"></section>
+      </div>
       <button id="flip-forward" class="flip" aria-label="Flip to next day" hidden>›</button>
     </div>
   </main>

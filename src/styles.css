@@ -9,6 +9,14 @@
  * Palette/fonts still borrowed from JeoJadeCollective so the two
  * sites feel like family. Textures are pure CSS + one inline SVG
  * noise tile (feTurbulence) — no image files to load or store.
+ *
+ * Desk scene (Alexis, 2026-12-22): bird's-eye view. Supplies are a
+ * jumbled pencil case (sticker sheet at the bottom, washi rolls and
+ * pens tumbled on top — drag to rummage, drag to the page to use).
+ * The paper is a sheet on a stack of sheets. Controls are wordless
+ * desk objects scattered along the top: napkin + coffee = About,
+ * binder clip = Notebook, paper clip = Undo, post-it = Restart,
+ * pushpin = sounds. Tooltips on hover/focus keep them discoverable.
  */
 
 :root {
@@ -59,9 +67,104 @@ body::before {
               inset 0 18px 34px rgba(58,34,18,.28);
 }
 
-/* --- Tabs: quiet washi-tape buttons (JeoJadeCollective, refined) ---
-   Translucent tape with torn dashed edges and a handmade tilt that
-   straightens on hover. Small, calm, clearly pressable. */
+/* --- Desk-object controls: no words, just things on the desk ---
+   Each button is an object in the bird's-eye scene. Discoverability
+   comes from a hover lift + a handwritten tooltip (data-tip), and
+   aria-labels in the HTML. .button below survives only for the pen
+   menu + About dialog, where words are genuinely helpful. */
+#tabs {
+  position: relative;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: flex-start;
+  padding: .9rem 1.6rem .2rem; max-width: 1440px; margin: 0 auto;
+  min-height: 92px; /* room for the napkin to peek in */
+}
+.desk-btn {
+  position: relative; border: 0; background: none; cursor: pointer;
+  padding: .2rem; color: var(--brown);
+  filter: drop-shadow(0 5px 6px rgba(58,38,26,.35));
+  transition: transform .28s var(--ease-out), filter .28s var(--ease-out);
+}
+.desk-btn svg { display: block; }
+.desk-btn:hover, .desk-btn:focus-visible {
+  transform: translateY(-4px) rotate(0deg) !important;
+  filter: drop-shadow(0 10px 12px rgba(58,38,26,.4));
+}
+.desk-btn:active { transform: translateY(-1px) scale(.97) !important; }
+.desk-btn:focus-visible { outline: 2px solid var(--paper-glow); outline-offset: 4px; border-radius: 8px; }
+/* Handwritten tooltip, like a label penciled on the desk. */
+.desk-btn::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; top: calc(100% + 2px);
+  transform: translateX(-50%) rotate(-1.5deg);
+  font-family: var(--font-hand); font-size: 1.12rem; font-weight: 600;
+  color: #fff6e6; text-shadow: 0 1px 3px rgba(58,34,18,.55);
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .2s var(--ease-out);
+  z-index: 70;
+}
+.desk-btn:hover::after, .desk-btn:focus-visible::after { opacity: 1; }
+
+/* Paper clip (Undo): bent wire, tossed at an angle. */
+.desk-btn--clip { transform: rotate(24deg); margin-top: .35rem; }
+.desk-btn--clip svg { width: 30px; height: 50px; color: #d7dbe2; }
+/* Binder clip (Notebook): holds the year together. Pressed = open. */
+.desk-btn--binder { transform: rotate(-7deg); }
+.desk-btn--binder svg { width: 56px; height: 56px; }
+.desk-btn--binder.active { transform: rotate(3deg) translateY(2px); }
+.desk-btn--binder.active svg path:nth-child(2) { fill: var(--cherry); }
+/* Post-it (Restart): a fresh note, corner curling. Armed = cherry
+   scribble "sure?" — the one kept word, for safety. */
+.desk-btn--postit {
+  transform: rotate(5deg); margin-top: .3rem;
+  width: 58px; height: 58px; padding: 8px;
+  background: linear-gradient(165deg, #fdf3b8, #f7e58b 70%, #eed97a);
+  box-shadow: 0 6px 12px rgba(58,38,26,.32);
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 84% 100%, 0 100%);
+  color: var(--brown-soft);
+}
+.desk-btn--postit svg { width: 100%; height: 100%; }
+.desk-btn--postit .postit-sure {
+  position: absolute; inset: auto 0 4px 0; text-align: center;
+  font-family: var(--font-hand); font-size: 1.15rem; font-weight: 700;
+  color: var(--cherry); transform: rotate(-4deg);
+  opacity: 0; transition: opacity .18s;
+}
+.desk-btn--postit.armed { background: linear-gradient(165deg, #f6dfe4, var(--cherry-pale)); }
+.desk-btn--postit.armed svg { opacity: .25; }
+.desk-btn--postit.armed .postit-sure { opacity: 1; }
+/* Pushpin (sounds): cherry head, sound arcs or a slash. */
+.desk-btn--pin { transform: rotate(-10deg); margin-top: .45rem; color: #fff6e6; }
+.desk-btn--pin svg { width: 52px; height: 52px; overflow: visible; }
+.desk-btn--pin .pin-head { fill: var(--cherry); }
+.desk-btn--pin .pin-slash { display: none; }
+.desk-btn--pin.muted .pin-sound { display: none; }
+.desk-btn--pin.muted .pin-slash { display: block; }
+.desk-btn--pin.muted .pin-head { fill: #9a8f85; }
+/* Napkin + coffee (About): peeking in from the top-right corner,
+   the way Alexis's desk actually looks. */
+.desk-btn--napkin {
+  position: absolute; top: -14px; right: clamp(.4rem, 2vw, 2rem);
+  width: 168px; height: 138px; transform: rotate(6deg);
+  background:
+    repeating-linear-gradient(0deg, rgba(138,52,70,.10) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(90deg, rgba(138,52,70,.10) 0 2px, transparent 2px 14px),
+    linear-gradient(155deg, #fffdf7, #f3ead9);
+  border-radius: 3px;
+  box-shadow: 0 10px 22px rgba(58,38,26,.35);
+  padding: 16px 10px 4px;
+}
+.desk-btn--napkin svg { width: 100%; height: 100%; }
+.desk-btn--napkin::after { top: auto; bottom: -1.7rem; }
+
+#date-label {
+  margin-left: auto; margin-right: 176px; padding-top: .8rem;
+  font-family: var(--font-hand); font-size: 1.45rem;
+  font-weight: 600; color: #fff6e6; transform: rotate(-1deg);
+  text-shadow: 0 1px 3px rgba(58,34,18,.45);
+}
+
+/* Washi-tape buttons survive inside the pen menu + About dialog,
+   where a word or two is genuinely the kind thing. */
 .button {
   display: inline-flex; align-items: center; gap: .45rem;
   padding: .34rem 1.15rem;
@@ -92,19 +195,6 @@ body::before {
     linear-gradient(to right, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(255,255,255,.55) 98%),
     linear-gradient(var(--cherry-pale), var(--cherry-pale));
 }
-.button.armed { outline: 2px solid var(--cherry); outline-offset: 2px; }
-
-#tabs {
-  display: flex; flex-wrap: wrap; gap: .65rem; align-items: center;
-  padding: 1.15rem 1.6rem .4rem; max-width: 1440px; margin: 0 auto;
-}
-#date-label {
-  margin-left: auto; font-family: var(--font-hand); font-size: 1.45rem;
-  font-weight: 600; color: #fff6e6; transform: rotate(-1deg);
-  text-shadow: 0 1px 3px rgba(58,34,18,.45);
-}
-/* Sound toggle: a tiny pinned note, not a settings gear. */
-#sound-toggle { font-size: 1.05rem; padding: .22rem .8rem; opacity: .92; }
 
 #table {
   display: grid; grid-template-columns: 248px minmax(0, 1fr);
@@ -113,37 +203,84 @@ body::before {
   max-width: 1440px; margin: 0 auto; align-items: start;
 }
 
-/* --- Supplies: real objects resting on the corkboard --- */
-#supplies { display: flex; flex-direction: column; gap: 1.05rem; padding-top: .4rem; }
+/* --- The pencil case: a jumbled bag of supplies ---
+   Sticker sheet at the bottom, washi rolls and pens tumbled on top
+   (positions/angles set in app.js, seeded by supply id). Dragging
+   inside the case rummages; dragging to the page uses. The case
+   itself is a shallow tray: stitched rim, slightly darker cork
+   inside, so the pile reads as contained-but-messy. */
+#supplies {
+  position: relative;
+  height: min(80vh, 840px); min-height: 600px;
+  border-radius: 26px;
+  background:
+    radial-gradient(110% 80% at 50% 30%, rgba(255,240,214,.16), rgba(255,240,214,0) 60%),
+    var(--grain),
+    linear-gradient(165deg, rgba(122,84,50,.55), rgba(96,64,38,.62));
+  background-size: auto, 220px 220px, auto;
+  background-blend-mode: normal, overlay, normal;
+  box-shadow:
+    inset 0 0 0 3px rgba(255,236,205,.28),
+    inset 0 0 0 6px rgba(74,47,37,.35),
+    inset 0 14px 28px rgba(58,34,18,.45),
+    inset 0 -10px 22px rgba(255,236,205,.14),
+    0 10px 24px rgba(58,38,26,.30);
+  overflow: hidden; /* the pile stays in the case */
+}
 .supply {
+  position: absolute;
   cursor: grab; touch-action: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .25s var(--ease-out), filter .25s var(--ease-out);
+  transition: filter .25s var(--ease-out);
 }
-.supply:hover { transform: translateY(-2px); }
-.supply:active { cursor: grabbing; }
+.supply:hover { filter: brightness(1.05); }
+.supply:active, .supply.rummaging { cursor: grabbing; }
+.supply.rummaging { filter: brightness(1.07) drop-shadow(0 10px 12px rgba(58,38,26,.4)); }
 
-/* Washi: a strip torn from the roll — jagged torn ends, slight
-   translucency, a soft shadow where it leaves the board. */
-.washi-strip {
-  height: 30px; opacity: .92; position: relative;
+/* Washi ROLL in the case: round, pattern wrapped around, cardboard
+   core in the middle. It becomes a strip only over/on the page. */
+.washi-roll {
+  width: 96px; height: 96px; border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px rgba(255,255,255,.35),
+    inset 0 -10px 16px rgba(0,0,0,.20),
+    inset 0 8px 12px rgba(255,255,255,.28),
+    0 8px 14px rgba(58,38,26,.38);
+}
+.washi-roll::before { /* the cardboard core */
+  content: ""; position: absolute; inset: 31%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8a6a4a 0 34%, #c9a876 36% 58%, #e8d5b5 62% 100%);
+  box-shadow: inset 0 3px 6px rgba(58,38,26,.55), 0 1px 0 rgba(255,255,255,.4);
+}
+.washi-roll::after { /* a loose end of tape peeling off the roll */
+  content: ""; position: absolute; right: -16px; top: 58%;
+  width: 30px; height: 24px; transform: rotate(18deg);
+  background: inherit; opacity: .75;
+  clip-path: polygon(0 8%, 92% 0, 100% 46%, 94% 100%, 0 92%);
+}
+/* The ghost that follows your hand: roll in the case, strip over
+   the page (app.js swaps the class). */
+.drag-ghost {
+  position: fixed; z-index: 80; pointer-events: none;
+}
+.drag-ghost.washi-roll { width: 96px; height: 96px; }
+.drag-ghost.washi-strip-ghost {
+  width: 160px; height: 30px; opacity: .85;
   clip-path: polygon(1% 6%, 4% 0, 96% 2%, 99% 10%, 100% 88%, 97% 100%,
                      4% 98%, 0 92%, 1% 40%);
-  filter: drop-shadow(0 4px 5px rgba(58,38,26,.30));
+  filter: drop-shadow(0 6px 7px rgba(58,38,26,.35));
 }
-.washi-strip::after { /* sheen along the tape */
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 45%,
-                              rgba(0,0,0,.06));
-}
-.washi-strip:hover { transform: translateY(-2px) rotate(-.6deg); }
+.drag-ghost.sticker-supply { width: 84px; }
 
 /* Pens: a barrel with a cap, a clip, and a highlight — an object,
-   not a color bar. Color comes from the supply row (inline style). */
+   not a color bar. Color comes from the supply row (inline style).
+   In the case they lie at whatever angle they landed (app.js). */
 .pen {
-  height: 20px; border-radius: 10px 4px 4px 10px; position: relative;
+  width: 82%; max-width: 205px; height: 20px;
+  border-radius: 10px 4px 4px 10px;
   box-shadow: inset 0 -5px 7px rgba(0,0,0,.22), inset 0 4px 5px rgba(255,255,255,.35),
-              0 5px 9px rgba(58,38,26,.30);
+              0 6px 10px rgba(58,38,26,.38);
 }
 .pen::before { /* cap */
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 34%;
@@ -156,20 +293,19 @@ body::before {
   border-radius: 3px; background: rgba(255,255,255,.55);
   box-shadow: 0 1px 2px rgba(58,38,26,.35);
 }
-.pen:hover { transform: translateY(-2px) rotate(-1deg); }
 .pen.picked-up {
-  transform: translateX(12px) rotate(-2.5deg);
   box-shadow: inset 0 -5px 7px rgba(0,0,0,.22), inset 0 4px 5px rgba(255,255,255,.35),
-              0 12px 18px rgba(58,38,26,.38);
-  outline: 2px solid rgba(255,253,247,.85); outline-offset: 3px;
+              0 14px 20px rgba(58,38,26,.45);
+  outline: 2px solid rgba(255,253,247,.9); outline-offset: 3px;
 }
 
-/* Sticker sheet: a real sheet of glossy backing paper, pinned at a
-   slight angle, each sticker die-cut with a white border. */
+/* Sticker sheet: glossy backing paper at the BOTTOM of the case,
+   rolls and pens piled over it. Drag its backing to slide it. */
 .sticker-sheet {
+  position: absolute; width: 94%;
   display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem;
-  padding: .85rem .7rem .7rem; border-radius: 10px; position: relative;
-  transform: rotate(-1.1deg);
+  padding: .85rem .7rem .7rem; border-radius: 10px;
+  cursor: grab; touch-action: none; user-select: none;
   background:
     linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,0) 42%),
     var(--grain),
@@ -178,30 +314,27 @@ body::before {
   background-blend-mode: normal, soft-light, normal;
   box-shadow: var(--shadow-lift);
 }
-.sticker-sheet::before { /* the pin */
-  content: ""; position: absolute; top: -8px; left: 50%; width: 16px; height: 16px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f3b8c4, var(--cherry) 62%, #5e2231);
-  box-shadow: 0 4px 6px rgba(58,38,26,.4);
-}
-.sticker-sheet .supply {
+.sticker-sheet:active { cursor: grabbing; }
+.sticker-sheet .supply { position: relative; }
+.sticker-supply {
   background: #fff; border-radius: 38% 42% 40% 44% / 42% 38% 44% 40%;
   padding: 7px;
   box-shadow: 0 1px 3px rgba(58,38,26,.18), inset 0 0 0 1px rgba(74,47,37,.06);
 }
 .sticker-sheet .supply:hover {
-  transform: translateY(-3px) rotate(-2deg) scale(1.05);
   box-shadow: 0 8px 14px rgba(58,38,26,.26), inset 0 0 0 1px rgba(74,47,37,.06);
 }
-.sticker-sheet .supply svg, .sticker-sheet .supply img {
+.sticker-supply svg, .sticker-supply img {
   width: 100%; height: auto; display: block; pointer-events: none;
 }
+/* A sticker parked loose in the case after rummaging. */
+.loose-sticker { width: 66px; padding: 5px; }
 
-/* --- The page: one piece of paper, nothing on it --- */
+/* --- The page: a sheet of paper on a stack of sheets --- */
 #page-wrap { display: flex; align-items: stretch; gap: .5rem; perspective: 1600px; }
+#paper-stack { position: relative; flex: 1; display: flex; }
 #page {
-  position: relative; flex: 1; min-height: min(80vh, 880px);
+  position: relative; flex: 1; min-height: min(80vh, 880px); z-index: 2;
   border-radius: 4px 12px 12px 4px;
   overflow: hidden; touch-action: none;
   /* Paper: warm white, faint grain, a breath of light from top-left,
@@ -217,13 +350,28 @@ body::before {
   background-blend-mode: normal, soft-light, normal, normal;
   box-shadow: var(--shadow-paper), inset 0 0 0 1px rgba(122,90,58,.10);
 }
-/* The next sheet peeking out beneath, and the binding shadow. */
-#page-wrap { position: relative; }
-#page-wrap::after {
-  content: ""; position: absolute; inset: 6px -5px -7px 8px; z-index: -1;
-  background: #efe4cf; border-radius: 4px 12px 12px 4px;
-  transform: rotate(.45deg);
-  box-shadow: 0 14px 30px rgba(58,38,26,.30);
+/* The sheets underneath: two more pieces of paper, each a touch
+   more crooked and a shade deeper, edges and corners peeking out.
+   A stack someone actually keeps on their desk, not a bound book. */
+#paper-stack::before, #paper-stack::after {
+  content: ""; position: absolute; border-radius: 4px 12px 12px 4px;
+  background-image: var(--grain);
+  background-size: 200px 200px;
+  background-blend-mode: soft-light;
+}
+#paper-stack::after { /* second sheet, just under today's */
+  inset: 5px -6px -6px 7px; z-index: 1;
+  background-color: #f6eedd;
+  transform: rotate(.5deg);
+  box-shadow: 0 10px 24px rgba(58,38,26,.28),
+              inset 0 0 0 1px rgba(122,90,58,.12);
+}
+#paper-stack::before { /* third sheet, the bottom of the stack */
+  inset: 11px -11px -12px 13px; z-index: 0;
+  background-color: #eee0c8;
+  transform: rotate(-.65deg);
+  box-shadow: 0 18px 38px rgba(58,38,26,.34),
+              inset 0 0 0 1px rgba(122,90,58,.14);
 }
 #page::before {
   content: ""; position: absolute; left: 38px; top: 0; bottom: 0; width: 1px;
@@ -330,16 +478,21 @@ body::before {
 .star--cherry { color: var(--cherry); top: 1rem; right: 1.4rem; transform: rotate(14deg); }
 .star--chartreuse { color: var(--chartreuse); bottom: 1.2rem; right: 2.2rem; transform: rotate(-12deg); }
 
-/* --- Phone: supplies become a tray along the top of the desk --- */
+/* --- Phone: the pencil case becomes a tray along the top --- */
 @media (max-width: 720px) {
-  #tabs { padding: 1rem .9rem .2rem; gap: .5rem; }
-  .button { font-size: 1.08rem; padding: .3rem .9rem; }
-  #date-label { margin-left: 0; width: 100%; font-size: 1.3rem; }
-  #table { grid-template-columns: 1fr; padding: .6rem .9rem 5.5rem; gap: 1rem; }
-  #supplies { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .washi-strip { width: 31%; }
-  .pen { width: 31%; }
-  .sticker-sheet { width: 100%; grid-template-columns: repeat(6, 1fr); }
+  #tabs { padding: .8rem .9rem .1rem; gap: .3rem .8rem; min-height: 76px; }
+  .desk-btn--napkin { width: 118px; height: 98px; top: -10px; }
+  .desk-btn--binder svg { width: 46px; height: 46px; }
+  .desk-btn--postit { width: 50px; height: 50px; }
+  .desk-btn--pin svg { width: 44px; height: 44px; }
+  #date-label { margin: 0; width: 100%; padding-top: .2rem; font-size: 1.3rem; }
+  #table { grid-template-columns: 1fr; padding: .6rem .9rem 5.5rem; gap: 1.1rem; }
+  /* Same jumble, wider and shallower: sheet still at the bottom,
+     rolls + pens tumbled over it, rummage by dragging. */
+  #supplies { height: 380px; min-height: 0; }
+  .washi-roll, .drag-ghost.washi-roll { width: 78px; height: 78px; }
+  .pen { width: 46%; }
+  .sticker-sheet { width: 96%; grid-template-columns: repeat(6, 1fr); }
   #page { min-height: 62vh; }
   #trash { right: .9rem; bottom: .9rem; }
 }
@@ -350,5 +503,5 @@ body::before {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
-  .button, .button:nth-child(even), .sticker-sheet, #pen-menu { transform: none; }
+  .button, .button:nth-child(even), #pen-menu { transform: none; }
 }

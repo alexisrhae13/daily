@@ -15,6 +15,13 @@
  *  - Drag an item to the trash can to throw it away. Undo brings it back.
  *  - "Notebook so far" flips page by page — one day at a time, back
  *    toward January 1. No skipping; that's the cool part.
+ *  - Supplies live in a jumbled pencil case: sticker sheet at the
+ *    bottom, washi ROLLS and pens tumbled on top at casual angles.
+ *    Drag a supply around inside the case to rummage/rearrange it;
+ *    drag it onto the page to use it. A plain click on a pen picks
+ *    it up. The top controls are wordless desk objects (napkin +
+ *    coffee = About, binder clip = Notebook, paper clip = Undo,
+ *    post-it = Restart, pushpin = sounds) with tooltips.
  *
  * Data shape (see supplies.js): SUPPLIES is the dictionary keyed by
  * numeric global id; DAYS (themes.js) lists id combinations per day.
@@ -60,49 +67,94 @@ const isToday = (d) => isoDay(d) === isoDay(today);
 const prettyDate = (d) =>
   d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
-/* ---------- Build a day's supplies (left side of the table) ----------
-   The day lists ids; we look each one up in the dictionary. Washi and
-   pens render as themselves; stickers go on one sheet, like real life. */
+/* ---------- Build a day's supplies: the jumbled pencil case ----------
+   The day lists ids; we look each one up in the dictionary. Then we
+   tumble them into the case the way supplies actually live in a bag:
+   sticker sheet flat at the BOTTOM, washi rolls and pens lying on
+   top of it (and each other) at casual angles. Positions are seeded
+   by supply id, so the jumble is stable for a given day's set rather
+   than reshuffling on every render — but it still looks tossed in.
+   Everything in the case is absolutely positioned in % so the same
+   jumble works in the narrow desktop case and the wide phone tray. */
+let caseZ = 10; // rummaging brings things to the top of the pile
+
+/* Tiny seeded jitter: same id -> same casual angle/offset every time. */
+const jitter = (id, salt, spread) => {
+  const x = Math.sin(id * 127.1 + salt * 311.7) * 43758.5453;
+  return (x - Math.floor(x) - 0.5) * 2 * spread;
+};
+
+function tumble(el, leftPct, topPct, rotateDeg, z) {
+  el.style.left = `${leftPct}%`;
+  el.style.top = `${topPct}%`;
+  el.style.zIndex = z;
+  el.dataset.caseRotate = rotateDeg;
+  el.style.transform = `rotate(${rotateDeg}deg)`;
+}
+
 function renderSupplies(date) {
   const day = dayForDate(date);
   suppliesEl.innerHTML = "";
+  caseZ = 10;
 
-  for (const id of day.washi) {
-    const tape = supplyById(id);
-    if (!tape) continue; // a bad id shouldn't break the whole day
-    const el = document.createElement("div");
-    el.className = "supply washi-strip";
-    el.title = tape.name;
-    el.style.background = tape.pattern;
-    el.dataset.supplyId = id;
-    suppliesEl.appendChild(el);
-  }
-
-  for (const id of day.pens) {
-    const pen = supplyById(id);
-    if (!pen) continue;
-    const el = document.createElement("div");
-    el.className = "supply pen";
-    el.title = pen.name;
-    el.style.background = pen.color;
-    el.dataset.supplyId = id;
-    el.addEventListener("click", (e) => pickUpPen(pen, el, e));
-    suppliesEl.appendChild(el);
-  }
-
+  // 1) Sticker sheet first: the bottom of the case, everything else
+  //    lands on top of it. Slightly crooked, like it slid in last.
   const sheet = document.createElement("div");
   sheet.className = "sticker-sheet";
+  sheet.title = "Sticker sheet — drag a sticker to the page";
   for (const id of day.stickers) {
     const sticker = supplyById(id);
     if (!sticker) continue;
     const el = document.createElement("div");
-    el.className = "supply";
+    el.className = "supply sticker-supply";
     el.title = sticker.name;
     el.innerHTML = stickerArt(sticker);
     el.dataset.supplyId = id;
     sheet.appendChild(el);
   }
   suppliesEl.appendChild(sheet);
+  tumble(sheet, 3, 46, -2 + jitter(day.stickers[0] ?? 1, 1, 1.5), 1);
+  // Anchor it to the bottom of the case (its height is in px, the
+  // case height isn't) until someone drags it somewhere else.
+  sheet.style.top = "auto";
+  sheet.style.bottom = "3%";
+
+  // 2) Washi rolls on top of the sheet, overlapping each other.
+  //    In the case it's a ROLL (round, hole in the middle); it only
+  //    becomes a strip of tape when you drag it onto the page.
+  const rollSpots = [[2, 5], [34, 2], [58, 13], [16, 24], [46, 28]];
+  day.washi.forEach((id, i) => {
+    const tape = supplyById(id);
+    if (!tape) return;
+    const el = document.createElement("div");
+    el.className = "supply washi-roll";
+    el.title = `${tape.name} washi — drag to the page for tape, drag in the case to rummage`;
+    el.style.background = tape.pattern;
+    el.dataset.supplyId = id;
+    suppliesEl.appendChild(el);
+    const [x, y] = rollSpots[i % rollSpots.length];
+    tumble(el, x + jitter(id, 2, 3), y + jitter(id, 3, 3),
+           jitter(id, 4, 24), 3 + i);
+  });
+
+  // 3) Pens tumbled across the rolls and sheet, caps pointing
+  //    every which way, like they fell out of a bag.
+  const penSpots = [[2, 34], [12, 43], [0, 53], [16, 29], [4, 63], [20, 58]];
+  day.pens.forEach((id, i) => {
+    const pen = supplyById(id);
+    if (!pen) return;
+    const el = document.createElement("div");
+    el.className = "supply pen";
+    el.title = `${pen.name} — click to pick up, drag to rummage`;
+    el.style.background = pen.color;
+    el.dataset.supplyId = id;
+    suppliesEl.appendChild(el);
+    const [x, y] = penSpots[i % penSpots.length];
+    // Some pens land cap-left, some cap-right (180° flip).
+    const flip = jitter(id, 5, 1) > 0.25 ? 180 : 0;
+    tumble(el, x + jitter(id, 6, 4), y + jitter(id, 7, 3),
+           flip + jitter(id, 8, 16), 8 + i);
+  });
 
   // The About page's prompt follows the day being viewed.
   document.querySelector("#about-prompt").textContent = day.prompt;
@@ -234,21 +286,157 @@ function addHandles(el) {
   el.appendChild(knob);
 }
 
-/* ---------- Dragging: carry and place (flat — no tilt, no shadow) ---------- */
+/* ---------- Dragging supplies: rummage vs use ----------
+   One gesture, two outcomes, decided by where you let go:
+   - Let go INSIDE the pencil case  -> the supply stays there, on top
+     of the pile. That's rummaging: dig the gold pen out from under
+     the washi rolls, park a sticker loose in the case for later.
+   - Let go ON THE PAGE             -> use it, exactly as before:
+     a washi roll becomes a strip of tape, a sticker peels off the
+     sheet and lands flat. The roll/sheet stay in the case, so you
+     can tear another strip / peel another sticker.
+   Pens are the exception: the pen itself moves when you rummage,
+   a plain click (no drag) picks it up, and dropping it on the page
+   picks it up too. */
+const pointIn = (el, e) => {
+  const r = el.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right &&
+         e.clientY >= r.top && e.clientY <= r.bottom;
+};
+
+/* Position a case item by % (so phone/desktop jumbles match),
+   clamped so nothing can be lost outside the case. */
+function casePlace(el, clientX, clientY, grabDX, grabDY) {
+  const r = suppliesEl.getBoundingClientRect();
+  const maxX = 100 - (el.offsetWidth / r.width) * 100;
+  const maxY = 100 - (el.offsetHeight / r.height) * 100;
+  el.style.left = `${Math.min(Math.max(((clientX - r.left - grabDX) / r.width) * 100, -4), Math.max(maxX, 0) + 4)}%`;
+  el.style.top = `${Math.min(Math.max(((clientY - r.top - grabDY) / r.height) * 100, -2), Math.max(maxY, 0) + 2)}%`;
+  el.style.bottom = "auto"; // dragged things position by top now
+  el.style.zIndex = ++caseZ; // whatever you touched is on top now
+}
+
+function startSupplyDrag(event, el, supply) {
+  const startX = event.clientX, startY = event.clientY;
+  const rect = el.getBoundingClientRect();
+  const grabDX = event.clientX - rect.left;
+  const grabDY = event.clientY - rect.top;
+  const home = { left: el.style.left, top: el.style.top, z: el.style.zIndex };
+  let moved = false, ghost = null;
+
+  const makeGhost = () => {
+    // Washi/stickers drag as a ghost so the roll/sheet stays put.
+    ghost = document.createElement("div");
+    ghost.className = supply.kind === "washi"
+      ? "drag-ghost washi-roll" : "drag-ghost sticker-supply";
+    if (supply.kind === "washi") ghost.style.background = supply.pattern;
+    else ghost.innerHTML = stickerArt(supply);
+    document.body.appendChild(ghost);
+    if (supply.kind === "washi") snd.tear(); else snd.peel();
+  };
+
+  const move = (e) => {
+    if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 5) return;
+    if (!moved) {
+      moved = true;
+      el.classList.add("rummaging");
+      if (supply.kind === "pen") { el.style.zIndex = ++caseZ; snd.tick(); }
+      else makeGhost();
+    }
+    if (supply.kind === "pen") {
+      // The pen itself follows your hand around the case.
+      const r = suppliesEl.getBoundingClientRect();
+      el.style.left = `${((e.clientX - r.left - grabDX) / r.width) * 100}%`;
+      el.style.top = `${((e.clientY - r.top - grabDY) / r.height) * 100}%`;
+    } else if (ghost) {
+      // A washi roll morphs into a strip of tape over the page,
+      // and back into a roll over the case. Honest object, both ways.
+      if (supply.kind === "washi") {
+        const onPage = pointIn(pageEl, e);
+        ghost.className = `drag-ghost ${onPage ? "washi-strip-ghost" : "washi-roll"}`;
+        ghost.style.background = supply.pattern;
+      }
+      ghost.style.left = `${e.clientX - ghost.offsetWidth / 2}px`;
+      ghost.style.top = `${e.clientY - ghost.offsetHeight / 2}px`;
+    }
+  };
+
+  const up = (e) => {
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    el.classList.remove("rummaging");
+    ghost?.remove();
+
+    if (!moved) { // a plain click
+      if (supply.kind === "pen") pickUpPen(supply, el, e);
+      return;
+    }
+    if (supply.kind === "pen") {
+      if (pointIn(suppliesEl, e)) { casePlace(el, e.clientX, e.clientY, grabDX, grabDY); snd.tick(); }
+      else { // dropped on the page (or the desk): pen goes home, in hand
+        el.style.left = home.left; el.style.top = home.top; el.style.zIndex = home.z;
+        if (pointIn(pageEl, e)) pickUpPen(supply, el, e);
+      }
+      return;
+    }
+    if (pointIn(pageEl, e) && isToday(viewing)) {
+      // Use it: tear the tape / peel the sticker onto the page.
+      snapshot();
+      const placed = makePlaced(supply);
+      const r = pageEl.getBoundingClientRect();
+      placed.style.left = `${e.clientX - r.left - placed.offsetWidth / 2}px`;
+      placed.style.top = `${e.clientY - r.top - placed.offsetHeight / 2}px`;
+      select(placed);
+      snd.place();
+      savePage();
+    } else if (pointIn(suppliesEl, e)) {
+      // Rummage: it stays in the case, on top of the pile. A sticker
+      // parked loose leaves the sheet and lives in the case until
+      // you drag it to the page (or back over the sheet — it just
+      // rests on top, like a real loose sticker would).
+      if (supply.kind === "sticker" && el.parentElement !== suppliesEl) {
+        el.classList.add("loose-sticker");
+        suppliesEl.appendChild(el);
+      }
+      casePlace(el, e.clientX, e.clientY, grabDX, grabDY);
+      snd.tick();
+    }
+    // Dropped anywhere else: ghost vanishes, supply never left home.
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
+/* Dragging the sticker sheet itself (by its backing paper, not a
+   sticker) slides it around under the pile. */
+function startSheetDrag(event, sheet) {
+  const rect = sheet.getBoundingClientRect();
+  const grabDX = event.clientX - rect.left;
+  const grabDY = event.clientY - rect.top;
+  const move = (e) => casePlace(sheet, e.clientX, e.clientY, grabDX, grabDY);
+  const up = () => {
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    snd.tick();
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
+/* ---------- Dragging placed items on the page ---------- */
 document.addEventListener("pointerdown", (event) => {
   if (notebookMode && !isToday(viewing)) return; // flipping = looking, not editing
   if (event.target.closest("#pen-menu, #tabs, #trash, .flip")) return;
 
   const supplyEl = event.target.closest(".supply[data-supply-id]");
+  const sheetEl = event.target.closest(".sticker-sheet");
   const placed = event.target.closest(".placed:not(.drawing)");
 
-  if (supplyEl && !supplyEl.classList.contains("pen")) {
+  if (supplyEl) {
     const supply = supplyById(Number(supplyEl.dataset.supplyId));
-    if (supply) {
-      // The sound of taking it off the sheet / off the roll.
-      if (supply.kind === "washi") snd.tear(); else snd.peel();
-      startDrag(event, makePlaced(supply));
-    }
+    if (supply) startSupplyDrag(event, supplyEl, supply);
+  } else if (sheetEl) {
+    startSheetDrag(event, sheetEl);
   } else if (placed) {
     startDrag(event, placed);
   } else if (event.target === pageEl) {
@@ -412,8 +600,13 @@ function pickUpPen(pen, el, event) {
   snd.tick(); // pen lifted off the desk
   activePen = pen;
   penMode = null;
-  document.querySelectorAll(".pen").forEach((p) => p.classList.remove("picked-up"));
+  document.querySelectorAll(".pen").forEach((p) => {
+    p.classList.remove("picked-up");
+    p.style.transform = `rotate(${p.dataset.caseRotate || 0}deg)`;
+  });
   el.classList.add("picked-up");
+  el.style.zIndex = ++caseZ;
+  el.style.transform = `rotate(${el.dataset.caseRotate || 0}deg) scale(1.05)`;
   penMenuEl.hidden = false;
   penMenuEl.style.left = `${Math.min(event.clientX, innerWidth - 340)}px`;
   penMenuEl.style.top = `${event.clientY + 18}px`;
@@ -519,7 +712,7 @@ function placeText(event, fontSize) {
   savePage();
 }
 
-/* ---------- Tabs: Undo / About / Notebook so far / Restart ---------- */
+/* ---------- Desk objects: paper clip / napkin / binder clip / post-it ---------- */
 document.querySelector("#tab-undo").addEventListener("click", () => {
   snd.tick();
   const prev = undoStack.pop();
@@ -537,7 +730,12 @@ document.querySelector("#tab-notebook").addEventListener("click", (e) => {
   snd.tick();
   notebookMode = !notebookMode;
   flipBackEl.hidden = flipForwardEl.hidden = !notebookMode;
-  e.currentTarget.textContent = notebookMode ? "Back to today" : "Notebook so far";
+  const label = notebookMode ? "Back to today" : "Notebook so far";
+  e.currentTarget.dataset.tip = label;
+  e.currentTarget.title = label;
+  e.currentTarget.setAttribute("aria-label", label);
+  e.currentTarget.setAttribute("aria-pressed", String(notebookMode));
+  e.currentTarget.classList.toggle("active", notebookMode);
   if (!notebookMode) viewing = new Date(today);
   loadPage(viewing);
   renderSupplies(viewing);
@@ -553,24 +751,29 @@ document.querySelector("#tab-restart").addEventListener("click", (e) => {
     savePage();
     delete btn.dataset.armed;
     btn.classList.remove("armed");
-    btn.textContent = "Restart page";
+    btn.dataset.tip = btn.title = "Restart page";
+    btn.setAttribute("aria-label", "Restart page");
   } else {
     btn.dataset.armed = "1"; // tap once to arm, again to clear (Undo saves you)
-    btn.classList.add("armed");
-    btn.textContent = "Really restart?";
+    btn.classList.add("armed"); // CSS scribbles "sure?" on the post-it
+    btn.dataset.tip = btn.title = "Really restart?";
+    btn.setAttribute("aria-label", "Really restart? Tap again to clear the page");
     setTimeout(() => {
       delete btn.dataset.armed;
       btn.classList.remove("armed");
-      btn.textContent = "Restart page";
+      btn.dataset.tip = btn.title = "Restart page";
+      btn.setAttribute("aria-label", "Restart page");
     }, 3000);
   }
 });
 
-/* ---------- Sound toggle: a pinned note, choice remembered ---------- */
+/* ---------- Sound toggle: a pushpin, choice remembered ---------- */
 const soundToggleEl = document.querySelector("#sound-toggle");
 function paintSoundToggle() {
   const on = !snd.isMuted();
-  soundToggleEl.textContent = on ? "sounds on" : "sounds off";
+  soundToggleEl.classList.toggle("muted", !on); // CSS swaps arcs for a slash
+  soundToggleEl.dataset.tip = on ? "Desk sounds on" : "Desk sounds off";
+  soundToggleEl.title = soundToggleEl.dataset.tip;
   soundToggleEl.setAttribute("aria-pressed", String(on));
 }
 soundToggleEl.addEventListener("click", () => {
